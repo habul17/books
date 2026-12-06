@@ -121,6 +121,17 @@ function Expenses({ data, today }: { data: ProfitShareData; today: string }) {
                           ? "Taken off once in these dates"
                           : `Taken off ${times} times in these dates`}
                     </span>
+                    {times > 0 && (
+                      <span className="text-xs text-muted-foreground">
+                        Withdrawn:{" "}
+                        {PARTNERS.filter((p) => e[p] > 0)
+                          .map((p) => {
+                            const took = data.expenseTaken[e.id]?.[p] ?? 0;
+                            return `${PARTNER_NAMES[p]} ${took > 0 ? formatMoney(took) : "not yet"}`;
+                          })
+                          .join(" · ")}
+                      </span>
+                    )}
                   </span>
                   <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 </Link>
@@ -135,6 +146,7 @@ function Expenses({ data, today }: { data: ProfitShareData; today: string }) {
 
 /** Money each partner took out in the dates on screen, newest first; each opens to change or delete it. */
 function Withdrawals({ data }: { data: ProfitShareData }) {
+  const expenseName = new Map(data.expenses.map((e) => [e.id, e.name]));
   return (
     <section id="withdrawals" className="flex scroll-mt-20 flex-col gap-2">
       <ScrollHere id="withdrawals" />
@@ -158,7 +170,12 @@ function Withdrawals({ data }: { data: ProfitShareData }) {
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="font-medium">{PARTNER_NAMES[w.partner]}</span>
+                    <span className="font-medium break-words">
+                      {PARTNER_NAMES[w.partner]}
+                      {w.expenseId != null && (
+                        <span className="font-normal text-muted-foreground"> · for {expenseName.get(w.expenseId) ?? "a deleted expense"}</span>
+                      )}
+                    </span>
                     <span className="font-semibold tabular-nums">{formatMoney(w.amount)}</span>
                   </span>
                   <span className="text-xs text-muted-foreground">

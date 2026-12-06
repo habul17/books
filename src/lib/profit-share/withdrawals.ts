@@ -23,6 +23,8 @@ export interface WithdrawalInput {
   paidBy: PaidBy;
   /** What it was for, a cheque number, anything worth keeping. */
   note: string;
+  /** Set when the money was the partner's part of an expense from profit (already off their half), not their profit. */
+  expenseId?: string;
 }
 
 export interface Withdrawal extends WithdrawalInput {
@@ -51,6 +53,7 @@ const inputSchema = z.object({
     (v) => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : ""),
     z.string().max(MAX_NOTE, `The note can be at most ${MAX_NOTE} characters`),
   ),
+  expenseId: z.preprocess((v) => (typeof v === "string" && v !== "" ? v : undefined), z.string().max(64).optional()),
 });
 
 /** Reads the withdrawal form. */
@@ -59,7 +62,7 @@ export function parseWithdrawal(form: FormData | Record<string, unknown>): Parse
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details." };
   const v = parsed.data;
-  return { value: { partner: v.partner, date: v.date, amount: round2(v.amount), paidBy: v.paidBy, note: v.note } };
+  return { value: { partner: v.partner, date: v.date, amount: round2(v.amount), paidBy: v.paidBy, note: v.note, expenseId: v.expenseId } };
 }
 
 const storedSchema = z.object({
@@ -71,6 +74,7 @@ const storedSchema = z.object({
   note: z.string().max(MAX_NOTE),
   createdAt: z.string().max(40),
   entryId: z.number().int().positive().optional(),
+  expenseId: z.string().max(64).optional(),
 });
 
 /** The saved withdrawals, newest first. Anything malformed is skipped. */
@@ -84,10 +88,21 @@ export function readWithdrawals(value: unknown): Withdrawal[] {
   return out.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
 }
 
-/** The withdrawals between two dates (inclusive), and how much each partner took in them. */
+/**
+ * The withdrawals between two dates (inclusive), and how much each partner took in them as profit.
+ * Money taken for an expense is counted per expense instead (`forExpense`), because the expense
+ * already came off the partner's half.
+ */
 export function withdrawnIn(all: Withdrawal[], from: string, to: string) {
   const list = all.filter((w) => w.date >= from && w.date <= to);
   const taken: Record<Partner, number> = { ashi: 0, dad: 0 };
-  for (const w of list) taken[w.partner] += w.amount;
-  return { list, taken: { ashi: round2(taken.ashi), dad: round2(taken.dad) } };
+  const forExpense: Record<string, Record<Partner, number>> = {};
+  for (const w of list) {
+    if (w.expenseId == null) taken[w.partner] += w.amount;
+    else {
+      const e = (forExpense[w.expenseId] ??= { ashi: 0, dad: 0 });
+      e[w.partner] = round2(e[w.partner] + w.amount);
+    }
+  }
+  return { list, taken: { ashi: round2(taken.ashi), dad: round2(taken.dad) }, forExpense };
 }

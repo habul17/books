@@ -49,4 +49,20 @@ describe("withdrawnIn", () => {
     expect(r.taken).toEqual({ ashi: 1000, dad: 7500.25 });
     expect(r.list.map((x) => x.id)).toEqual(["a", "b", "c"]);
   });
+
+  it("keeps money taken for an expense out of the profit taken, per expense", () => {
+    const all = [
+      w({ id: "a", partner: "ashi", amount: 1000 }),
+      w({ id: "b", partner: "ashi", amount: 2500, expenseId: "rent" }),
+      w({ id: "c", partner: "dad", amount: 2500, expenseId: "rent" }),
+    ];
+    const r = withdrawnIn(all, "2026-11-01", "2026-11-30");
+    expect(r.taken).toEqual({ ashi: 1000, dad: 0 });
+    expect(r.forExpense).toEqual({ rent: { ashi: 2500, dad: 2500 } });
+  });
+
+  it("reads the expense a withdrawal was for", () => {
+    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "rent" }).value?.expenseId).toBe("rent");
+    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "" }).value?.expenseId).toBeUndefined();
+  });
 });

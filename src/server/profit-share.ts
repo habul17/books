@@ -47,6 +47,8 @@ export async function getProfitShare(period: Period) {
     /** Withdrawals inside the dates on screen, newest first, and each partner's total of them. */
     withdrawals: withdrawn.list,
     withdrawn: withdrawn.taken,
+    /** What each partner took for each expense in these dates, by expense id. */
+    expenseTaken: withdrawn.forExpense,
   };
 }
 

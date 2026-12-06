@@ -11,7 +11,7 @@ import { WithdrawalForm } from "@/components/profit-share/withdrawal-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dataKey } from "@/lib/data-key";
 import { todayInIndia } from "@/server/invoice-writes";
-import { getWithdrawal } from "@/server/profit-share";
+import { getWithdrawal, loadShareExpenses } from "@/server/profit-share";
 
 export const metadata: Metadata = { title: "Change withdrawal" };
 
@@ -22,7 +22,7 @@ async function Form({ params }: { params: PageProps<"/profit-share/withdrawals/[
   if (!withdrawal) notFound();
   return (
     <>
-      <WithdrawalForm key={dataKey(withdrawal)} withdrawal={withdrawal} today={todayInIndia()} />
+      <WithdrawalForm key={dataKey(withdrawal)} withdrawal={withdrawal} expenses={await loadShareExpenses()} today={todayInIndia()} />
       <div className="border-t pt-4">
         <DeleteShareExpenseButton
           id={withdrawal.id}

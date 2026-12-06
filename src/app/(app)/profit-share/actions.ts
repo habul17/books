@@ -12,7 +12,7 @@ import { MAX_SHARE_EXPENSES, PARTNER_NAMES, parseShareExpense, readShareExpenses
 import { MAX_WITHDRAWALS, parseWithdrawal, readWithdrawals, type Withdrawal, type WithdrawalInput } from "@/lib/profit-share/withdrawals";
 import { isOwner, requireUser } from "@/server/auth";
 import { todayInIndia } from "@/server/invoice-writes";
-import { SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
+import { loadShareExpenses, SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
 
 export interface ActionState {
   ok?: boolean;
@@ -109,15 +109,18 @@ function withdrawalsHref(date: string): string {
   return `/profit-share?from=${date.slice(0, 7)}-01&to=${last}#withdrawals`;
 }
 
-/** The Banking entry that takes a withdrawal off Cash or Bank. */
-const bankingEntry = (w: WithdrawalInput) => ({
-  date: w.date,
-  kind: "owner_out" as const,
-  amount: w.amount,
-  mode: w.paidBy,
-  party: PARTNER_NAMES[w.partner],
-  notes: w.note ? `Profit share withdrawal: ${w.note}` : "Profit share withdrawal",
-});
+/** The Banking entry that takes a withdrawal off Cash or Bank. `expense`: the expense it was for, if any. */
+const bankingEntry = (w: WithdrawalInput, expense?: string) => {
+  const what = expense ? `Profit share withdrawal for ${expense}` : "Profit share withdrawal";
+  return {
+    date: w.date,
+    kind: "owner_out" as const,
+    amount: w.amount,
+    mode: w.paidBy,
+    party: PARTNER_NAMES[w.partner],
+    notes: w.note ? `${what}: ${w.note}` : what,
+  };
+};
 
 /** The saved withdrawals, with the settings row held until the transaction ends. */
 async function lockedWithdrawals(tx: Tx): Promise<Withdrawal[]> {
@@ -148,10 +151,14 @@ export async function saveWithdrawal(_prev: ActionState, formData: FormData): Pr
   const id = typeof rawId === "string" && rawId !== "" ? rawId : null;
   if (id != null && !ID.test(id)) return { error: "Withdrawal not found. Please go back and try again." };
 
+  const expense =
+    parsed.value.expenseId == null ? undefined : (await loadShareExpenses()).find((e) => e.id === parsed.value.expenseId);
+  if (parsed.value.expenseId != null && !expense) return { error: "That expense was deleted. Choose another one." };
+
   try {
     const error = await withTransaction(async (tx) => {
       const list = await lockedWithdrawals(tx);
-      const entry = bankingEntry(parsed.value);
+      const entry = bankingEntry(parsed.value, expense?.name);
       if (id != null) {
         const old = list.find((w) => w.id === id);
         if (!old) return "This withdrawal was deleted. Go back and mark it again.";

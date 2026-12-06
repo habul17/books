@@ -1,22 +1,46 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 
 import { saveWithdrawal } from "@/app/(app)/profit-share/actions";
 import { Field, SaveRow, useSaveForm } from "@/components/forms/save-form";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { PARTNER_NAMES, PARTNERS, type Partner } from "@/lib/profit-share/share";
+import { formatMoney } from "@/lib/format";
+import { PARTNER_NAMES, PARTNERS, type Partner, type ShareExpense } from "@/lib/profit-share/share";
 import { MAX_NOTE, PAID_BY, PAID_BY_LABELS, type Withdrawal } from "@/lib/profit-share/withdrawals";
 
-/** Marks money a partner took out as their profit, or changes one. */
-export function WithdrawalForm({ withdrawal, partner, today }: { withdrawal?: Withdrawal; partner?: Partner; today: string }) {
+/** Marks money a partner took out, as their profit or for an expense set from profit, or changes one. */
+export function WithdrawalForm({
+  withdrawal,
+  partner,
+  expenses,
+  today,
+}: {
+  withdrawal?: Withdrawal;
+  partner?: Partner;
+  expenses: ShareExpense[];
+  today: string;
+}) {
   const { state, pending, onSubmit, onChange, dirty } = useSaveForm(saveWithdrawal);
   const who = withdrawal?.partner ?? partner;
+  const amountRef = useRef<HTMLInputElement>(null);
+
+  // Picking an expense (or the partner, with an expense picked) fills in that partner's part of it.
+  const fillAmount = (e: React.FormEvent<HTMLFormElement>) => {
+    onChange();
+    const field = (e.target as HTMLInputElement).name;
+    if (field !== "expenseId" && field !== "partner") return;
+    const form = new FormData(e.currentTarget);
+    const expense = expenses.find((x) => x.id === form.get("expenseId"));
+    const p = PARTNERS.find((x) => x === form.get("partner"));
+    if (expense && p && expense[p] > 0 && amountRef.current) amountRef.current.value = String(expense[p]);
+  };
 
   return (
-    <form onSubmit={onSubmit} onChange={onChange} className="flex flex-col gap-5">
+    <form onSubmit={onSubmit} onChange={fillAmount} className="flex flex-col gap-5">
       {withdrawal && <input type="hidden" name="id" value={withdrawal.id} />}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Who took it?</legend>
@@ -33,6 +57,23 @@ export function WithdrawalForm({ withdrawal, partner, today }: { withdrawal?: Wi
         </div>
       </fieldset>
 
+      {expenses.length > 0 && (
+        <Field
+          label="What for?"
+          htmlFor="w-for"
+          hint="Pick an expense when the money was for it, like the rent. It is already taken off their half, so it does not count again as profit taken."
+        >
+          <NativeSelect id="w-for" name="expenseId" defaultValue={withdrawal?.expenseId ?? ""} className="w-full">
+            <NativeSelectOption value="">Their profit</NativeSelectOption>
+            {expenses.map((x) => (
+              <NativeSelectOption key={x.id} value={x.id}>
+                {`${x.name} (${PARTNERS.filter((p) => x[p] > 0).map((p) => `${PARTNER_NAMES[p]} ${formatMoney(x[p])}`).join(", ")})`}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Amount (₹)"
@@ -40,6 +81,7 @@ export function WithdrawalForm({ withdrawal, partner, today }: { withdrawal?: Wi
           hint="It also comes off Cash or Bank (Cash for cash, Bank for the rest). Banking shows it as Owner took money out."
         >
           <Input
+            ref={amountRef}
             id="w-amount"
             name="amount"
             inputMode="decimal"
