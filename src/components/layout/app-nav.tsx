@@ -79,7 +79,7 @@ export function BottomTabsView({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Tabs"
-      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-full border border-(--glass-border) p-1 shadow-[0_10px_30px_rgb(15_23_42/0.12)] md:hidden dark:shadow-[0_10px_30px_rgb(0_0_0/0.5)] print:hidden"
+      className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid [view-transition-name:bottom-tabs] grid-cols-5 rounded-full border border-(--glass-border) p-1 shadow-[0_10px_30px_rgb(15_23_42/0.12)] md:hidden dark:shadow-[0_10px_30px_rgb(0_0_0/0.5)] print:hidden"
     >
       {TABS.map((t) => {
         const active = t.href === "/more" ? moreActive : isActive(pathname, t.href);

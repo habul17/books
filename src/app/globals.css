@@ -450,3 +450,46 @@
   }
   .note-body .ProseMirror-selectednode { outline: none; }
 }
+
+/* Moving between screens: the old screen fades out quickly, the new one fades in rising a little.
+   The rest of the page (bottom bar, side menu) stays live and tappable. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+/* The bottom bar stays on top of the changing screen and switches its highlight at once. */
+::view-transition-group(bottom-tabs) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(bottom-tabs) {
+  display: none;
+}
+::view-transition-new(bottom-tabs) {
+  animation: none;
+}
+::view-transition-old(.page-exit) {
+  animation: 120ms ease-out both page-fade-out;
+}
+::view-transition-new(.page-enter) {
+  animation: 260ms cubic-bezier(0.2, 0, 0, 1) both page-rise-in;
+}
+@keyframes page-fade-out {
+  to { opacity: 0; }
+}
+@keyframes page-rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
