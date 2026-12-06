@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { EditorSkeleton, NewInvoiceEditor } from "@/components/invoices/editor-loaders";
 

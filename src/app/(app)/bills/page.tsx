@@ -1,7 +1,7 @@
 import { PlusIcon, Share2Icon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 import { cn } from "cn";
 
 import { BillList, BillListSkeleton } from "@/components/bills/bill-list";

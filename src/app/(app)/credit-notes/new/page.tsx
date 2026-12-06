@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { NewReturnForm, ReturnFormSkeleton } from "@/components/credit-notes/return-loader";
 import { ListToolbar } from "@/components/forms/list-toolbar";

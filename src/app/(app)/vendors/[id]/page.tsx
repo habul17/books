@@ -2,7 +2,7 @@ import { ArrowLeftIcon, CircleArrowUpIcon, MailIcon, PencilIcon, PhoneIcon, Plus
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { BillList, BillListSkeleton } from "@/components/bills/bill-list";
 import { PurchaseOrderList, PurchaseOrderListSkeleton } from "@/components/purchase-orders/purchase-order-list";

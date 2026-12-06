@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { BackTitle, OwnerOnly } from "@/components/users/user-bits";
 import { NewUserForm } from "@/components/users/user-forms";

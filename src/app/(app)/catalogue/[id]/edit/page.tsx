@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { FreshOnShow } from "@/components/forms/fresh-on-show";
 import { PartPhotoEditor } from "@/components/catalogue/part-photo-editor";

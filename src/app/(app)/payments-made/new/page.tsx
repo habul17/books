@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { NewVendorPaymentForm, VendorPaymentFormSkeleton } from "@/components/payments-made/vendor-payment-loaders";
 

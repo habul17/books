@@ -1,6 +1,6 @@
 import { BanknoteIcon, ReceiptTextIcon, StoreIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { ModuleList } from "@/components/layout/module-list";
 import { OwnerGate } from "@/components/layout/owner-gate";

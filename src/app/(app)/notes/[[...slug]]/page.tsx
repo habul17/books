@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { NotesScreen, type NotesView } from "@/components/notes/notes-screen";
 import { Skeleton } from "@/components/ui/skeleton";

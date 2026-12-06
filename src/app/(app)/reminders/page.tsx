@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { ReminderSettingsForm } from "@/components/business/business-forms";
 import { OwnerOnlyBlock } from "@/components/layout/owner-gate";

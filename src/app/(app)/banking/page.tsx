@@ -1,7 +1,7 @@
 import { PlusIcon, ScanLineIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 import { cn } from "cn";
 
 import { MoneyEntryList, MoneyEntryListSkeleton } from "@/components/banking/money-entry-list";

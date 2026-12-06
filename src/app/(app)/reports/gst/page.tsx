@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 import { cn } from "cn";
 
 import { PeriodCaption } from "@/components/reports/period-caption";

@@ -2,7 +2,7 @@ import { ArrowLeftIcon, ArrowRightIcon, PencilIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense } from "@/components/layout/reveal";
 
 import { PrintButton, SharePdfButton } from "@/components/invoices/invoice-actions";
 import { InvoiceDocument } from "@/components/invoices/invoice-document";
