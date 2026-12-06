@@ -6,10 +6,10 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
-import { getDb } from "@/db";
-import { settings } from "@/db/schema";
-import { MAX_SHARE_EXPENSES, parseShareExpense, readShareExpenses } from "@/lib/profit-share/share";
-import { MAX_WITHDRAWALS, parseWithdrawal, readWithdrawals } from "@/lib/profit-share/withdrawals";
+import { getDb, withTransaction, type Tx } from "@/db";
+import { moneyEntries, settings } from "@/db/schema";
+import { MAX_SHARE_EXPENSES, PARTNER_NAMES, parseShareExpense, readShareExpenses } from "@/lib/profit-share/share";
+import { MAX_WITHDRAWALS, parseWithdrawal, readWithdrawals, type Withdrawal, type WithdrawalInput } from "@/lib/profit-share/withdrawals";
 import { isOwner, requireUser } from "@/server/auth";
 import { todayInIndia } from "@/server/invoice-writes";
 import { SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
@@ -109,7 +109,36 @@ function withdrawalsHref(date: string): string {
   return `/profit-share?from=${date.slice(0, 7)}-01&to=${last}#withdrawals`;
 }
 
-/** Marks money a partner took out, or changes one when the form carries its id; then shows the Profit Share screen. */
+/** The Banking entry that takes a withdrawal off Cash or Bank. */
+const bankingEntry = (w: WithdrawalInput) => ({
+  date: w.date,
+  kind: "owner_out" as const,
+  amount: w.amount,
+  mode: w.paidBy,
+  party: PARTNER_NAMES[w.partner],
+  notes: w.note ? `Profit share withdrawal: ${w.note}` : "Profit share withdrawal",
+});
+
+/** The saved withdrawals, with the settings row held until the transaction ends. */
+async function lockedWithdrawals(tx: Tx): Promise<Withdrawal[]> {
+  const [row] = await tx.select({ value: settings.value }).from(settings).where(eq(settings.key, WITHDRAWALS_KEY)).for("update");
+  return readWithdrawals(row?.value);
+}
+
+async function writeWithdrawals(tx: Tx, list: Withdrawal[]) {
+  const value = sql`${JSON.stringify(list)}::jsonb`;
+  await tx.insert(settings).values({ key: WITHDRAWALS_KEY, value }).onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+}
+
+async function insertEntry(tx: Tx, entry: ReturnType<typeof bankingEntry>, userId: number): Promise<number> {
+  const [row] = await tx.insert(moneyEntries).values({ ...entry, createdBy: userId }).returning({ id: moneyEntries.id });
+  return row.id;
+}
+
+/**
+ * Marks money a partner took out, or changes one when the form carries its id; then shows the Profit Share screen.
+ * Each withdrawal also has an "Owner took money out" entry in Banking, so it comes off Cash or Bank.
+ */
 export async function saveWithdrawal(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
   if (!isOwner(user)) return { error: "Only the owner can mark withdrawals." };
@@ -120,39 +149,31 @@ export async function saveWithdrawal(_prev: ActionState, formData: FormData): Pr
   if (id != null && !ID.test(id)) return { error: "Withdrawal not found. Please go back and try again." };
 
   try {
-    if (id != null) {
-      const patch = JSON.stringify(parsed.value);
-      // Swaps only this entry in one statement, keeping its id and when it was first marked.
-      const changed = await getDb()
-        .update(settings)
-        .set({
-          value: sql`(select coalesce(jsonb_agg(case when e->>'id' = ${id} then e || ${patch}::jsonb else e end order by i), '[]'::jsonb)
-            from jsonb_array_elements(${savedList}) with ordinality as t(e, i))`,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(settings.key, WITHDRAWALS_KEY), sql`${savedList} @> ${JSON.stringify([{ id }])}::jsonb`))
-        .returning({ key: settings.key });
-      if (changed.length === 0) return { error: "This withdrawal was deleted. Go back and mark it again." };
-    } else {
-      const newId = randomUUID();
-      const item = JSON.stringify([{ id: newId, ...parsed.value, createdAt: new Date().toISOString() }]);
-      const [row] = await getDb()
-        .insert(settings)
-        .values({ key: WITHDRAWALS_KEY, value: sql`${item}::jsonb` })
-        .onConflictDoUpdate({
-          target: settings.key,
-          set: {
-            value: sql`case when jsonb_typeof(${settings.value}) <> 'array' then ${item}::jsonb
-              when jsonb_array_length(${settings.value}) < ${MAX_WITHDRAWALS} then ${settings.value} || ${item}::jsonb
-              else ${settings.value} end`,
-            updatedAt: new Date(),
-          },
-        })
-        .returning({ value: settings.value });
-      if (!readWithdrawals(row?.value).some((w) => w.id === newId)) {
-        return { error: `You can keep up to ${MAX_WITHDRAWALS} withdrawals. Delete an old one first.` };
+    const error = await withTransaction(async (tx) => {
+      const list = await lockedWithdrawals(tx);
+      const entry = bankingEntry(parsed.value);
+      if (id != null) {
+        const old = list.find((w) => w.id === id);
+        if (!old) return "This withdrawal was deleted. Go back and mark it again.";
+        // Changes its Banking entry; one that is missing or was cancelled in Banking is made again.
+        const updated =
+          old.entryId == null
+            ? []
+            : await tx
+                .update(moneyEntries)
+                .set({ ...entry, updatedAt: new Date() })
+                .where(and(eq(moneyEntries.id, old.entryId), eq(moneyEntries.status, "final")))
+                .returning({ id: moneyEntries.id });
+        const entryId = updated[0]?.id ?? (await insertEntry(tx, entry, user.id));
+        await writeWithdrawals(tx, list.map((w) => (w.id === id ? { ...w, ...parsed.value, entryId } : w)));
+      } else {
+        if (list.length >= MAX_WITHDRAWALS) return `You can keep up to ${MAX_WITHDRAWALS} withdrawals. Delete an old one first.`;
+        const entryId = await insertEntry(tx, entry, user.id);
+        await writeWithdrawals(tx, [...list, { id: randomUUID(), ...parsed.value, entryId, createdAt: new Date().toISOString() }]);
       }
-    }
+      return null;
+    });
+    if (error) return { error };
   } catch (err) {
     console.error("[profit-share] withdrawal save failed:", err instanceof Error ? err.message : err);
     return { error: "Could not save. Please try again." };
@@ -161,20 +182,19 @@ export async function saveWithdrawal(_prev: ActionState, formData: FormData): Pr
   redirect(withdrawalsHref(parsed.value.date));
 }
 
-/** Deletes a withdrawal marked by mistake. Then shows the Profit Share screen. */
+/** Deletes a withdrawal marked by mistake, and its Banking entry. Then shows the Profit Share screen. */
 export async function deleteWithdrawal(id: string): Promise<ActionState> {
   const user = await requireUser();
   if (!isOwner(user)) return { error: "Only the owner can delete withdrawals." };
   if (typeof id !== "string" || !ID.test(id)) return { error: "Withdrawal not found." };
   try {
-    await getDb()
-      .update(settings)
-      .set({
-        value: sql`(select coalesce(jsonb_agg(e order by i), '[]'::jsonb)
-          from jsonb_array_elements(${savedList}) with ordinality as t(e, i) where e->>'id' is distinct from ${id})`,
-        updatedAt: new Date(),
-      })
-      .where(eq(settings.key, WITHDRAWALS_KEY));
+    await withTransaction(async (tx) => {
+      const list = await lockedWithdrawals(tx);
+      const gone = list.find((w) => w.id === id);
+      if (!gone) return;
+      if (gone.entryId != null) await tx.delete(moneyEntries).where(eq(moneyEntries.id, gone.entryId));
+      await writeWithdrawals(tx, list.filter((w) => w.id !== id));
+    });
   } catch (err) {
     console.error("[profit-share] withdrawal delete failed:", err instanceof Error ? err.message : err);
     return { error: "Could not delete. Please try again." };

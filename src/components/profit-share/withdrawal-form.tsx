@@ -37,7 +37,7 @@ export function WithdrawalForm({ withdrawal, partner, today }: { withdrawal?: Wi
         <Field
           label="Amount (₹)"
           htmlFor="w-amount"
-          hint="This only keeps the record. It does not change any bank or cash balance in the app."
+          hint="It also comes off Cash or Bank (Cash for cash, Bank for the rest). Banking shows it as Owner took money out."
         >
           <Input
             id="w-amount"

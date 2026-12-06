@@ -1,5 +1,5 @@
 // Money a partner took out of the business as their profit. Marked by hand by the owner;
-// it does not move any bank or cash balance in the app, it only keeps the record.
+// each one also has an "Owner took money out" entry in Banking, so it comes off Cash or Bank.
 
 import { z } from "zod";
 
@@ -29,6 +29,8 @@ export interface Withdrawal extends WithdrawalInput {
   id: string;
   /** When it was first marked, so the list shows the order it was entered in on the same day. */
   createdAt: string;
+  /** Its Banking entry; missing on withdrawals marked before they moved Cash or Bank. */
+  entryId?: number;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -68,6 +70,7 @@ const storedSchema = z.object({
   paidBy: z.enum(PAID_BY),
   note: z.string().max(MAX_NOTE),
   createdAt: z.string().max(40),
+  entryId: z.number().int().positive().optional(),
 });
 
 /** The saved withdrawals, newest first. Anything malformed is skipped. */
