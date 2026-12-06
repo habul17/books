@@ -11,6 +11,7 @@ import { settings } from "@/db/schema";
 import { MAX_SHARE_EXPENSES, parseShareExpense, readShareExpenses } from "@/lib/profit-share/share";
 import { MAX_WITHDRAWALS, parseWithdrawal, readWithdrawals } from "@/lib/profit-share/withdrawals";
 import { isOwner, requireUser } from "@/server/auth";
+import { todayInIndia } from "@/server/invoice-writes";
 import { SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
 
 export interface ActionState {
@@ -100,6 +101,14 @@ export async function deleteShareExpense(id: string): Promise<ActionState> {
 
 const WITHDRAWALS_HREF = "/profit-share#withdrawals";
 
+/** The Profit Share screen opened on the month of `date`, so a withdrawal marked for an earlier month shows where it belongs. */
+function withdrawalsHref(date: string): string {
+  if (date.slice(0, 7) === todayInIndia().slice(0, 7)) return WITHDRAWALS_HREF;
+  const [y, m] = date.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  return `/profit-share?from=${date.slice(0, 7)}-01&to=${last}#withdrawals`;
+}
+
 /** Marks money a partner took out, or changes one when the form carries its id; then shows the Profit Share screen. */
 export async function saveWithdrawal(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
@@ -149,7 +158,7 @@ export async function saveWithdrawal(_prev: ActionState, formData: FormData): Pr
     return { error: "Could not save. Please try again." };
   }
   revalidatePath("/", "layout");
-  redirect(WITHDRAWALS_HREF);
+  redirect(withdrawalsHref(parsed.value.date));
 }
 
 /** Deletes a withdrawal marked by mistake. Then shows the Profit Share screen. */
