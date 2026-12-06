@@ -1,15 +1,25 @@
+import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
-import { Fragment } from "react";
 import { cn } from "cn";
 
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDate, formatMoney } from "@/lib/format";
+import { dayHeading } from "@/lib/day-heading";
+import { formatMoney } from "@/lib/format";
 import { PAYMENT_MODE_LABELS } from "@/lib/payments/validation";
+import { todayInIndia } from "@/server/invoice-writes";
 import { searchPayments, type PaymentFilters } from "@/server/payments";
 
 export async function PaymentList({ filters, limit }: { filters: PaymentFilters; limit?: number }) {
   const { count, total, profit, items } = await searchPayments(filters, limit, { withProfit: true });
+  const today = todayInIndia();
+  // Newest first already, so each day's payments sit together, like the invoice list.
+  const days: { heading: string; rows: typeof items }[] = [];
+  for (const p of items) {
+    const heading = dayHeading(p.date, today);
+    const last = days.at(-1);
+    if (last?.heading === heading) last.rows.push(p);
+    else days.push({ heading, rows: [p] });
+  }
   return (
     <section aria-label="Payments received" className="flex flex-col gap-3">
       {/* The totals in one glass box: the count on top, then one figure per column, so each reads
@@ -33,50 +43,58 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
           {filters.query ? `No payments match “${filters.query}”.` : "No payments recorded yet."}
         </p>
       ) : (
-        <ul className="flex flex-col divide-y divide-foreground/[0.07] glass rounded-3xl overflow-hidden">
-          {items.map((p) => (
-            <li key={p.id}>
-              <Link
-                href={`/payments/${p.id}`}
-                className={cn(
-                  "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 px-4 py-4 sm:px-5 hover:bg-foreground/[0.04]",
-                  p.status === "cancelled" && "opacity-60",
-                )}
-              >
-                <span className="font-medium break-words">{p.customerName}</span>
-                <span className={cn("text-right font-medium tabular-nums", p.status === "cancelled" && "line-through")}>
-                  {formatMoney(p.amount)}
-                </span>
-                <span className="text-[0.8125rem] leading-snug break-words text-muted-foreground">
-                  <span className="font-mono">{p.number}</span> · paid <span className="whitespace-nowrap">{formatDate(p.date)}</span>
-                  {p.reference && <> · {p.reference}</>}
-                  {p.profit != null && <> · profit {formatMoney(p.profit)}</>}
-                </span>
-                <span className="flex justify-end">
-                  {p.status === "cancelled" ? (
-                    <Badge variant="destructive">cancelled</Badge>
-                  ) : (
-                    <Badge variant="secondary">{PAYMENT_MODE_LABELS[p.mode]}</Badge>
-                  )}
-                </span>
-                {p.invoices.length > 0 && (
-                  <span className="col-span-2 min-w-0 text-xs break-words text-muted-foreground">
-                    For{" "}
-                    {/* The comma sits outside the no-wrap part so several invoices wrap onto new lines on a phone. */}
-                    {p.invoices.map((inv, i) => (
-                      <Fragment key={inv.id}>
-                        {i > 0 && ", "}
-                        <span className="whitespace-nowrap">
-                          <span className="font-mono">{inv.number}</span> of <span className="whitespace-nowrap">{formatDate(inv.date)}</span>
+        days.map((day) => (
+          <div key={day.heading} className="flex flex-col gap-2 pt-1">
+            <h2 className="px-1 text-sm font-semibold text-muted-foreground">{day.heading}</h2>
+            <ul className="glass divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl">
+              {day.rows.map((p) => {
+                const cancelled = p.status === "cancelled";
+                return (
+                  <li key={p.id}>
+                    <Link
+                      href={`/payments/${p.id}`}
+                      className="flex min-h-16 items-center gap-4 px-4 py-4 transition-colors hover:bg-foreground/[0.04] sm:px-5"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="flex items-baseline justify-between gap-3">
+                          <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>{p.customerName}</span>
+                          <span
+                            className={cn("shrink-0 font-semibold tabular-nums", cancelled && "font-normal text-muted-foreground line-through")}
+                          >
+                            {formatMoney(p.amount)}
+                          </span>
                         </span>
-                      </Fragment>
-                    ))}
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
+                        <span className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] text-muted-foreground">
+                          <span className="font-mono">{p.number}</span>
+                          <span aria-hidden>·</span>
+                          {cancelled ? (
+                            <span className="font-medium text-destructive">Cancelled</span>
+                          ) : (
+                            <span>{PAYMENT_MODE_LABELS[p.mode]}</span>
+                          )}
+                          {p.profit != null && !cancelled && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span>
+                                Profit <span className="font-medium text-foreground tabular-nums">{formatMoney(p.profit)}</span>
+                              </span>
+                            </>
+                          )}
+                        </span>
+                        {p.invoices.length > 0 && (
+                          <span className="text-xs break-words text-muted-foreground">
+                            For {p.invoices.map((inv) => inv.number).join(", ")}
+                          </span>
+                        )}
+                      </span>
+                      <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/70 md:hidden" aria-hidden />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))
       )}
     </section>
   );
