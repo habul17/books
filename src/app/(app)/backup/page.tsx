@@ -1,7 +1,7 @@
 import { DownloadIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";

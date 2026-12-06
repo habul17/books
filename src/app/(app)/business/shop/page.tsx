@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { ShopForm } from "@/components/business/business-forms";
 import { BusinessPage } from "@/components/business/business-page";

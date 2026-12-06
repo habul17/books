@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { EmptyReport, ReportHeader, ReportPage, ReportSkeleton } from "@/components/reports/report-parts";
 import { LowStockRows } from "@/components/reminders/reminder-lists";

@@ -2,7 +2,7 @@ import { ArrowLeftIcon, EyeIcon, FileDiffIcon, PencilIcon, PlusIcon } from "luci
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { deleteBillAction } from "@/app/(app)/bills/actions";
 import { CancelBillForm } from "@/components/bills/cancel-bill-form";

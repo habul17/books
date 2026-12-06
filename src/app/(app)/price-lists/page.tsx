@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { NewFolderButton, NewPriceListButton } from "@/components/price-lists/action-buttons";
 import {

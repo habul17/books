@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { GroupRow, NewGroupForm } from "@/components/customers/settings-forms";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

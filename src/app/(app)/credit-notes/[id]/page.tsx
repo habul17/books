@@ -2,7 +2,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { deleteCreditNoteAction } from "@/app/(app)/credit-notes/actions";
 import { Balance } from "@/components/customers/balance";

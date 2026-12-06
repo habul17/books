@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { VendorForm } from "@/components/vendors/vendor-form";

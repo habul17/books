@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { EditorSkeleton, NewSalesDocEditor } from "@/components/invoices/editor-loaders";
 import { kindFromSlug, SALES_DOC_KIND } from "@/lib/sales-docs/kinds";

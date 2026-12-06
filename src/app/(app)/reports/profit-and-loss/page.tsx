@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { PeriodCaption } from "@/components/reports/period-caption";
 import { Figures, PeriodPicker, periodParams, ReportHeader, ReportPage, ReportSkeleton } from "@/components/reports/report-parts";

@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { ShareMany } from "@/components/documents/share-many";
 import { PeriodCaption } from "@/components/reports/period-caption";

@@ -1,7 +1,7 @@
 import { PlusIcon, SettingsIcon, UsersIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 import { cn } from "cn";
 
 import { CustomerList, CustomerListSkeleton } from "@/components/customers/customer-list";

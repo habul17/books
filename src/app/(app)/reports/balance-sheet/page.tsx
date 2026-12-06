@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { Figures, ReportHeader, ReportPage, ReportSkeleton, type FigureRow } from "@/components/reports/report-parts";
 import { Button, buttonVariants } from "@/components/ui/button";

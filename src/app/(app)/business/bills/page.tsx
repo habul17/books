@@ -1,6 +1,6 @@
 import { HashIcon } from "lucide-react";
 import type { Metadata } from "next";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { BillsForm } from "@/components/business/business-forms";
 import { BusinessPage } from "@/components/business/business-page";

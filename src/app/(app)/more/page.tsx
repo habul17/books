@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { SignedInAs } from "@/components/auth/user-menu";
 import { ModuleList } from "@/components/layout/module-list";

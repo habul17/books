@@ -2,7 +2,7 @@ import { ArrowLeftIcon, PencilIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { deleteVendorPaymentAction } from "@/app/(app)/payments-made/actions";
 import { DeleteButton } from "@/components/forms/delete-button";

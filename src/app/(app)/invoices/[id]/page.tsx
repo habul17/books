@@ -2,7 +2,7 @@ import { ArrowLeftIcon, CopyPlusIcon, HandCoinsIcon, PencilIcon, RepeatIcon, Und
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { CreditNoteList } from "@/components/credit-notes/credit-note-list";
 import { DocumentAttachments } from "@/components/documents/document-attachments";

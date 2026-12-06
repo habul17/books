@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Suspense } from "@/components/layout/reveal";
+import { Suspense } from "react";
 
 import { DocumentList, DocumentListSkeleton } from "@/components/documents/document-list";
 import { DocumentUpload } from "@/components/documents/document-upload";
