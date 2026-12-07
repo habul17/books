@@ -1,13 +1,46 @@
 # ASM Books
 
-Inventory, billing and accounting for an automobile spare-parts business.
+Inventory, billing and accounting for an automobile spare-parts business, in the style of Zoho Books.
 
-## Features (in progress)
+## Features
 
-- Product catalogue with search, HSN codes and purchase-price history
-- Price lists with markup, markdown, discounts and rounding rules
+**Sales**
+- GST invoices (CGST/SGST or IGST) with printable layouts, plus quotes, sales orders and delivery challans
+- Payments received, credit notes, recurring invoices, reminders and invoice sharing
 - Customers with GSTIN validation, groups, credit limits and balances
-- GST invoices (CGST/SGST or IGST), stock tracking and printable layouts
+
+**Purchases**
+- Vendors, purchase orders, bills, purchase returns and payments made
+
+**Inventory**
+- Product catalogue with search, HSN codes and purchase-price history
+- FIFO stock costing, so profit uses what each piece really cost
+- Stock checks, inventory adjustments and fast- and slow-moving stock
+- Price lists with markup, markdown, discounts and rounding rules
+
+**Money**
+- Banking, expenses, and profit share with withdrawals
+- e-Way bills
+
+**Reports (13)**
+- Profit and loss, balance sheet, cash flow, GST, sales, sales by customer, sales by item, AR aging,
+  customer balances, vendor balances, expenses by category, low stock and slow stock
+
+**AI scanning**
+- Gemini reads photos and PDFs of vendor bills, receipts, supplier rate lists and bank statements and turns them
+  into entries to review
+- Scanned papers are kept and attached to the entries they filled
+
+**Safety**
+- Owner and staff roles
+- Invoices are never deleted, only cancelled, so GST numbering has no gaps
+- Nightly database backups: dumped, checked, encrypted and uploaded to Google Drive
+
+## Testing
+
+- 440+ Vitest tests
+- CI runs lint, type checks, tests and a production build on every push to `main` and every pull
+  request, plus a gitleaks secret scan of the full history
 
 ## Tech stack
 
