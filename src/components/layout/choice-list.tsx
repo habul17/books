@@ -28,7 +28,7 @@ export function ChoiceList<T extends string>({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-semibold text-muted-foreground">
+      <h2 className="px-4 text-sm font-semibold text-muted-foreground">
         {title} {note && <InfoTip label={`About ${title}`}>{note}</InfoTip>}
       </h2>
       <ul role="radiogroup" aria-label={title} className="divide-y divide-foreground/[0.07] overflow-hidden glass rounded-3xl">

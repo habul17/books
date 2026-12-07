@@ -41,7 +41,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/reports/sales"
         ]}
       />
       <section className="flex flex-col gap-2">
-        <h2 className="px-1 text-sm font-semibold text-muted-foreground">Day by day</h2>
+        <h2 className="px-4 text-sm font-semibold text-muted-foreground">Day by day</h2>
         {days.length === 0 ? (
           <EmptyReport>No sales in this period.</EmptyReport>
         ) : (

@@ -35,7 +35,7 @@ export async function CustomerList({
   return (
     <section aria-label="Customers" className="flex flex-col gap-3">
       {/* One line on a laptop, so the list's card lines up with the customer's card beside it. */}
-      <p className="px-1 text-sm text-muted-foreground md:truncate" aria-live="polite">
+      <p className="px-4 text-sm text-muted-foreground md:truncate" aria-live="polite">
         {total === items.length
           ? `${total} customer${total === 1 ? "" : "s"}`
           : `Showing ${items.length} of ${total} — type more to narrow down`}

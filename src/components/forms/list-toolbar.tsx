@@ -74,12 +74,12 @@ export function ListToolbar({
         />
       </div>
       {statusLabels && chips && (
-        // Scrolls sideways on a narrow phone instead of wrapping, so the list starts at the same height.
+        // Scrolls sideways on a narrow phone instead of wrapping, so the list starts at the same height. -mx-5 matches the page edge (px-5).
         <div
           ref={chipRow}
           role="group"
           aria-label={filterLabel}
-          className="-mx-4 -my-3 flex basis-[calc(100%+2rem)] scroll-px-4 gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] md:mx-0 md:basis-full md:scroll-px-0 md:px-0"
+          className="-mx-5 -my-3 flex basis-[calc(100%+2.5rem)] scroll-px-5 gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] md:mx-0 md:basis-full md:scroll-px-0 md:px-0"
         >
           {Object.entries(statusLabels).map(([value, text]) => {
             const on = value === status;
@@ -91,7 +91,8 @@ export function ListToolbar({
                 onClick={() => go({ status: value })}
                 className={cn(
                   "h-(--control-h-sm) shrink-0 rounded-full px-4 text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                  on ? "bg-primary text-primary-foreground" : "glass text-foreground hover:bg-(--glass-hover)",
+                  // No drop shadow: the sideways-scrolling row would cut it off into a dark band.
+                  on ? "bg-primary text-primary-foreground" : "glass text-foreground shadow-none! hover:bg-(--glass-hover)",
                 )}
               >
                 {text}

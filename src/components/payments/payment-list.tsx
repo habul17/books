@@ -34,7 +34,7 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
         </div>
       </div>
       {count > 0 && profit && profit.untraced > 0 && (
-        <p className="px-1 text-xs text-muted-foreground">
+        <p className="px-4 text-xs text-muted-foreground">
           {formatMoney(profit.untraced)} was for old dues or advance, so it is not in the profit.
         </p>
       )}
@@ -44,8 +44,8 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
         </p>
       ) : (
         days.map((day) => (
-          <div key={day.heading} className="flex flex-col gap-2 pt-1">
-            <h2 className="px-1 text-sm font-semibold text-muted-foreground">{day.heading}</h2>
+          <div key={day.heading} className="flex flex-col gap-2 pt-3">
+            <h2 className="px-4 text-sm font-semibold text-muted-foreground">{day.heading}</h2>
             <ul className="glass divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl">
               {day.rows.map((p) => {
                 const cancelled = p.status === "cancelled";

@@ -16,7 +16,7 @@ export interface ListRow {
 export function ModuleList({ title, rows }: { title?: string | null; rows: ListRow[] }) {
   return (
     <section className="flex flex-col gap-2">
-      {title && <h2 className="px-1 text-sm font-semibold text-muted-foreground">{title}</h2>}
+      {title && <h2 className="px-4 text-sm font-semibold text-muted-foreground">{title}</h2>}
       <ul className="divide-y divide-foreground/[0.07] overflow-hidden glass rounded-3xl">
         {rows.map((row) => {
           const body = (

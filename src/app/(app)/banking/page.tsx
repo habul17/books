@@ -105,7 +105,7 @@ export default function BankingPage({ searchParams }: PageProps<"/banking">) {
           <List searchParams={searchParams} />
         </Suspense>
         <section id="opening" className="flex scroll-mt-20 flex-col gap-2 pt-2">
-          <h2 className="px-1 text-sm font-semibold text-muted-foreground">
+          <h2 className="px-4 text-sm font-semibold text-muted-foreground">
             Opening balances{" "}
             <InfoTip label="About opening balances">
               The cash and bank money you had on the day you started the app. Banking and the reports count from here.

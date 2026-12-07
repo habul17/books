@@ -30,7 +30,7 @@ function Months({ months }: { months: ProfitShareData["months"] }) {
   const cell = "px-2 py-2.5 text-right whitespace-nowrap tabular-nums sm:px-4";
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-semibold text-muted-foreground">Month by month</h2>
+      <h2 className="px-4 text-sm font-semibold text-muted-foreground">Month by month</h2>
       <div className="glass overflow-x-auto rounded-3xl">
         <table className="w-full text-xs sm:text-sm">
           <caption className="sr-only">Money received, profit, and each partner&apos;s final profit, by month</caption>

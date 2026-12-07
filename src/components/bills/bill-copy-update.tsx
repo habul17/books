@@ -172,7 +172,7 @@ export function BillCopyUpdate({ billId, billNo, ready }: { billId: number; bill
             </p>
           ) : (
             <section aria-label="Differences" className="flex flex-col gap-2">
-              <h2 className="px-1 text-sm font-semibold text-muted-foreground">
+              <h2 className="px-4 text-sm font-semibold text-muted-foreground">
                 {result.changes.length} {result.changes.length === 1 ? "difference" : "differences"} · {result.unchanged}{" "}
                 {result.unchanged === 1 ? "part is" : "parts are"} the same
               </h2>

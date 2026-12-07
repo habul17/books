@@ -99,7 +99,7 @@ export interface FigureRow {
 export function Figures({ title, rows }: { title?: string; rows: FigureRow[] }) {
   return (
     <section className="flex flex-col gap-2">
-      {title && <h2 className="px-1 text-sm font-semibold text-muted-foreground">{title}</h2>}
+      {title && <h2 className="px-4 text-sm font-semibold text-muted-foreground">{title}</h2>}
       <dl className="divide-y divide-foreground/[0.07] glass rounded-3xl overflow-hidden">
         {rows.map((r, i) => (
           <div

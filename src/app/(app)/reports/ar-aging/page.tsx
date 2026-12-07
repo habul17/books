@@ -24,7 +24,7 @@ async function Body() {
         ]}
       />
       <section className="flex flex-col gap-2">
-        <h2 className="px-1 text-sm font-semibold text-muted-foreground">
+        <h2 className="px-4 text-sm font-semibold text-muted-foreground">
           By customer ({rows.length})
         </h2>
         <ul className="flex flex-col divide-y divide-foreground/[0.07] glass rounded-3xl overflow-hidden">

@@ -120,7 +120,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/reports/gst">[
         </span>
       </p>
       <section className="flex flex-col gap-2">
-        <h2 className="px-1 text-sm font-semibold text-muted-foreground">Sales by GST rate (less returns)</h2>
+        <h2 className="px-4 text-sm font-semibold text-muted-foreground">Sales by GST rate (less returns)</h2>
         {g.byRate.length === 0 && g.nonGst.count === 0 ? (
           <EmptyReport>No sales in this period.</EmptyReport>
         ) : (
