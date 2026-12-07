@@ -86,21 +86,11 @@ export async function InvoiceList({ filters, pickForReturn }: { filters: Invoice
                   <li key={inv.id}>
                     <Link
                       href={pickForReturn ? `/credit-notes/new?invoice=${inv.id}` : `/invoices/${inv.id}`}
-                      className="flex min-h-20 items-center gap-4 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
+                      className="flex min-h-20 items-center gap-3 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <span className="flex items-baseline justify-between gap-3">
-                          <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>
-                            {inv.customerName}
-                          </span>
-                          <span
-                            className={cn(
-                              "shrink-0 font-semibold tabular-nums",
-                              cancelled && "font-normal text-muted-foreground line-through",
-                            )}
-                          >
-                            {formatMoney(inv.grandTotal)}
-                          </span>
+                        <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>
+                          {inv.customerName}
                         </span>
                         <span className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] text-muted-foreground">
                           <span className="tabular-nums">{inv.number}</span>
@@ -113,6 +103,14 @@ export async function InvoiceList({ filters, pickForReturn }: { filters: Invoice
                             </>
                           )}
                         </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 font-semibold tabular-nums",
+                          cancelled && "font-normal text-muted-foreground line-through",
+                        )}
+                      >
+                        {formatMoney(inv.grandTotal)}
                       </span>
                       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/70 md:hidden" aria-hidden />
                     </Link>

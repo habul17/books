@@ -10,7 +10,9 @@ import { todayInIndia } from "@/server/invoice-writes";
 import { searchPayments, type PaymentFilters } from "@/server/payments";
 
 export async function PaymentList({ filters, limit }: { filters: PaymentFilters; limit?: number }) {
-  const { count, total, profit, items } = await searchPayments(filters, limit, { withProfit: true });
+  const { count, total, profit, items } = await searchPayments(filters, limit, {
+    withProfit: true,
+  });
   const today = todayInIndia();
   // Newest first already, so each day's payments sit together, like the invoice list.
   const days: { heading: string; rows: typeof items }[] = [];
@@ -26,9 +28,13 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
           at a glance and a lakh-sized total still fits on a phone. */}
       <div aria-live="polite" className="glass flex flex-col gap-3 rounded-3xl py-4">
         <span className="px-4 text-xs text-muted-foreground">
-          {count === items.length ? `${count} payment${count === 1 ? "" : "s"}` : `Showing ${items.length} of ${count} payments`}
+          {count === items.length
+            ? `${count} payment${count === 1 ? "" : "s"}`
+            : `Showing ${items.length} of ${count} payments`}
         </span>
-        <div className={cn("grid divide-x divide-foreground/[0.07]", profit && count > 0 ? "grid-cols-2" : "grid-cols-1")}>
+        <div
+          className={cn("grid divide-x divide-foreground/[0.07]", profit && count > 0 ? "grid-cols-2" : "grid-cols-1")}
+        >
           <Figure label="Received">{formatMoney(count > 0 ? total : 0)}</Figure>
           {count > 0 && profit && <Figure label="Profit">{formatMoney(profit.amount)}</Figure>}
         </div>
@@ -53,16 +59,11 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
                   <li key={p.id}>
                     <Link
                       href={`/payments/${p.id}`}
-                      className="flex min-h-20 items-center gap-4 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
+                      className="flex min-h-20 items-center gap-3 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                        <span className="flex items-baseline justify-between gap-3">
-                          <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>{p.customerName}</span>
-                          <span
-                            className={cn("shrink-0 font-semibold tabular-nums", cancelled && "font-normal text-muted-foreground line-through")}
-                          >
-                            {formatMoney(p.amount)}
-                          </span>
+                        <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>
+                          {p.customerName}
                         </span>
                         <span className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] text-muted-foreground">
                           <span className="tabular-nums">{p.number}</span>
@@ -72,20 +73,29 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
                           ) : (
                             <span>{PAYMENT_MODE_LABELS[p.mode]}</span>
                           )}
-                          {p.profit != null && !cancelled && (
-                            <>
-                              <span aria-hidden>·</span>
-                              <span>
-                                Profit <span className="font-medium text-foreground tabular-nums">{formatMoney(p.profit)}</span>
-                              </span>
-                            </>
-                          )}
                         </span>
-                        {p.invoices.length > 0 && (
-                          <span className="text-xs break-words text-muted-foreground">
-                            For {p.invoices.map((inv) => inv.number).join(", ")}
+                        {((p.profit != null && !cancelled) || p.invoices.length > 0) && (
+                          // Own lines, so a narrow phone never breaks an invoice number in two.
+                          <span className="flex flex-col gap-0.5 text-xs text-muted-foreground">
+                            {p.profit != null && !cancelled && (
+                              <span>
+                                Profit{" "}
+                                <span className="font-medium text-foreground tabular-nums">{formatMoney(p.profit)}</span>
+                              </span>
+                            )}
+                            {p.invoices.length > 0 && (
+                              <span className="break-words">For {p.invoices.map((inv) => inv.number).join(", ")}</span>
+                            )}
                           </span>
                         )}
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 font-semibold tabular-nums",
+                          cancelled && "font-normal text-muted-foreground line-through",
+                        )}
+                      >
+                        {formatMoney(p.amount)}
                       </span>
                       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/70 md:hidden" aria-hidden />
                     </Link>
