@@ -19,23 +19,29 @@ const EMPTY: Record<InvoiceFilters["status"], string> = {
   cancelled: "No cancelled invoices.",
 };
 
-/** Paid or not, in words; colour only backs the word up. */
+/** Paid or not, in words; colour only backs the word up. Cash is muted, everything still owed is full Ink. */
 function Status({ inv }: { inv: Row }) {
   if (inv.status === "cancelled") return <span className="font-medium text-destructive">Cancelled</span>;
   if (!inv.pay) return <span>Cash</span>;
-  const { status, due } = inv.pay;
+  const { status } = inv.pay;
   return (
     <span
       className={cn(
-        // Only paid and overdue stand out, so a long list of unpaid bills stays calm.
-        status === "paid" && "font-medium text-good",
-        status === "overdue" && "font-medium text-destructive",
+        "font-medium",
+        status === "paid" && "text-good",
+        status === "overdue" && "text-destructive",
+        (status === "unpaid" || status === "part-paid") && "text-foreground",
       )}
     >
       {PAY_STATUS_LABELS[status]}
-      {(status === "part-paid" || status === "overdue") && <> · {formatMoney(due)} due</>}
     </span>
   );
+}
+
+/** What is still owed, shown under the total only when part was paid; otherwise the total already says it. */
+function dueLeft(inv: Row): number | null {
+  if (!inv.pay || (inv.pay.status !== "part-paid" && inv.pay.status !== "overdue")) return null;
+  return inv.pay.due < inv.grandTotal - 0.005 ? inv.pay.due : null;
 }
 
 /** `pickForReturn` makes each row open the return form for that invoice. */
@@ -77,18 +83,19 @@ export async function InvoiceList({ filters, pickForReturn }: { filters: Invoice
         </p>
       ) : (
         days.map((day) => (
-          <div key={day.heading} className="flex flex-col gap-2.5 pt-4">
+          <div key={day.heading} className="flex flex-col gap-2 pt-3">
             <h2 className="px-4 text-sm font-semibold text-muted-foreground">{day.heading}</h2>
             <ul className="glass divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl">
               {day.rows.map((inv) => {
                 const cancelled = inv.status === "cancelled";
+                const left = dueLeft(inv);
                 return (
                   <li key={inv.id}>
                     <Link
                       href={pickForReturn ? `/credit-notes/new?invoice=${inv.id}` : `/invoices/${inv.id}`}
-                      className="flex min-h-20 items-center gap-3 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
+                      className="flex min-h-[4.5rem] items-center gap-3 px-4 py-4 transition-colors hover:bg-foreground/[0.04] sm:px-5"
                     >
-                      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>
                           {inv.customerName}
                         </span>
@@ -104,13 +111,25 @@ export async function InvoiceList({ filters, pickForReturn }: { filters: Invoice
                           )}
                         </span>
                       </span>
-                      <span
-                        className={cn(
-                          "shrink-0 font-semibold tabular-nums",
-                          cancelled && "font-normal text-muted-foreground line-through",
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={cn(
+                            "font-semibold tabular-nums",
+                            cancelled && "font-normal text-muted-foreground line-through",
+                          )}
+                        >
+                          {formatMoney(inv.grandTotal)}
+                        </span>
+                        {left != null && (
+                          <span
+                            className={cn(
+                              "text-[0.8125rem] font-medium tabular-nums",
+                              inv.pay?.status === "overdue" ? "text-destructive" : "text-muted-foreground",
+                            )}
+                          >
+                            {formatMoney(left)} due
+                          </span>
                         )}
-                      >
-                        {formatMoney(inv.grandTotal)}
                       </span>
                       <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/70 md:hidden" aria-hidden />
                     </Link>

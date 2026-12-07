@@ -50,7 +50,7 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
         </p>
       ) : (
         days.map((day) => (
-          <div key={day.heading} className="flex flex-col gap-2.5 pt-4">
+          <div key={day.heading} className="flex flex-col gap-2 pt-3">
             <h2 className="px-4 text-sm font-semibold text-muted-foreground">{day.heading}</h2>
             <ul className="glass divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl">
               {day.rows.map((p) => {
@@ -59,9 +59,9 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
                   <li key={p.id}>
                     <Link
                       href={`/payments/${p.id}`}
-                      className="flex min-h-20 items-center gap-3 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
+                      className="flex min-h-[4.5rem] items-center gap-3 px-4 py-4 transition-colors hover:bg-foreground/[0.04] sm:px-5"
                     >
-                      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>
                           {p.customerName}
                         </span>
