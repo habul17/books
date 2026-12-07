@@ -44,7 +44,7 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
         </p>
       ) : (
         days.map((day) => (
-          <div key={day.heading} className="flex flex-col gap-2 pt-3">
+          <div key={day.heading} className="flex flex-col gap-2.5 pt-4">
             <h2 className="px-4 text-sm font-semibold text-muted-foreground">{day.heading}</h2>
             <ul className="glass divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl">
               {day.rows.map((p) => {
@@ -53,9 +53,9 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
                   <li key={p.id}>
                     <Link
                       href={`/payments/${p.id}`}
-                      className="flex min-h-16 items-center gap-4 px-4 py-4 transition-colors hover:bg-foreground/[0.04] sm:px-5"
+                      className="flex min-h-20 items-center gap-4 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
                     >
-                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <span className="flex items-baseline justify-between gap-3">
                           <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>{p.customerName}</span>
                           <span
@@ -65,7 +65,7 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
                           </span>
                         </span>
                         <span className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] text-muted-foreground">
-                          <span className="font-mono">{p.number}</span>
+                          <span className="tabular-nums">{p.number}</span>
                           <span aria-hidden>·</span>
                           {cancelled ? (
                             <span className="font-medium text-destructive">Cancelled</span>

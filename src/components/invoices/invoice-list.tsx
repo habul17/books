@@ -27,10 +27,9 @@ function Status({ inv }: { inv: Row }) {
   return (
     <span
       className={cn(
-        "font-medium",
-        status === "paid" && "text-good",
-        status === "overdue" && "text-destructive",
-        (status === "unpaid" || status === "part-paid") && "text-foreground",
+        // Only paid and overdue stand out, so a long list of unpaid bills stays calm.
+        status === "paid" && "font-medium text-good",
+        status === "overdue" && "font-medium text-destructive",
       )}
     >
       {PAY_STATUS_LABELS[status]}
@@ -78,7 +77,7 @@ export async function InvoiceList({ filters, pickForReturn }: { filters: Invoice
         </p>
       ) : (
         days.map((day) => (
-          <div key={day.heading} className="flex flex-col gap-2 pt-3">
+          <div key={day.heading} className="flex flex-col gap-2.5 pt-4">
             <h2 className="px-4 text-sm font-semibold text-muted-foreground">{day.heading}</h2>
             <ul className="glass divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl">
               {day.rows.map((inv) => {
@@ -87,9 +86,9 @@ export async function InvoiceList({ filters, pickForReturn }: { filters: Invoice
                   <li key={inv.id}>
                     <Link
                       href={pickForReturn ? `/credit-notes/new?invoice=${inv.id}` : `/invoices/${inv.id}`}
-                      className="flex min-h-16 items-center gap-4 px-4 py-4 transition-colors hover:bg-foreground/[0.04] sm:px-5"
+                      className="flex min-h-20 items-center gap-4 px-4 py-5 transition-colors hover:bg-foreground/[0.04] sm:px-5"
                     >
-                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                         <span className="flex items-baseline justify-between gap-3">
                           <span className={cn("font-medium break-words", cancelled && "text-muted-foreground")}>
                             {inv.customerName}
@@ -104,7 +103,7 @@ export async function InvoiceList({ filters, pickForReturn }: { filters: Invoice
                           </span>
                         </span>
                         <span className="flex flex-wrap items-baseline gap-x-1.5 text-[0.8125rem] text-muted-foreground">
-                          <span className="font-mono">{inv.number}</span>
+                          <span className="tabular-nums">{inv.number}</span>
                           <span aria-hidden>·</span>
                           <Status inv={inv} />
                           {inv.nonGst && (
