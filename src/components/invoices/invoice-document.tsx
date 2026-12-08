@@ -145,14 +145,15 @@ export function InvoiceDocument({
   ].filter((l): l is string => showBank && Boolean(l));
   const showQr = showBank && payQr && UPI_ID_PATTERN.test(b.upiId) && inv.status !== "cancelled" && inv.grandTotal > 0;
   const terms = showBank ? b.terms : "";
-  // Column widths in percent; the description gives up room for the discount column.
+  // Column widths in percent. Part numbers are at most 8 characters, so the description gets the room
+  // and a long name takes two lines, not three; it gives up some room for the discount column.
   const widths = nonGst
     ? hasDiscount
-      ? [5, 13, 28, 11, 11, 12, 7, 13]
-      : [5, 14, 32, 12, 12, 12, 13]
+      ? [5, 8, 37, 11, 10, 10, 6, 13]
+      : [5, 8, 43, 11, 10, 10, 13]
     : hasDiscount
-      ? [5, 12, 16, 11, 11, 10, 6, 4.5, 9, 4.5, 11]
-      : [5, 12, 18, 12, 12, 10, 5, 9, 5, 12];
+      ? [5, 8, 24, 9.5, 9, 8.5, 5, 5, 9, 5, 12]
+      : [5, 8, 29, 9.5, 9, 8.5, 5, 9, 5, 12];
 
   return (
     <FitPaper>
@@ -310,8 +311,9 @@ export function InvoiceDocument({
             </table>
           </div>
 
-          <div className="break-inside-avoid">
-            <div className="px-1 pt-1">
+          {/* Each part keeps together, but a long bill can split between them instead of leaving page 1 half empty. */}
+          <div>
+            <div className="break-inside-avoid px-1 pt-1">
               {!nonGst && (
               <table className="border-collapse text-right text-[11px] tabular-nums">
                 <thead>
@@ -364,18 +366,20 @@ export function InvoiceDocument({
               </p>
             </div>
 
-            <div className="flex items-end justify-between gap-4 border-t border-black px-1">
-              <p>E. &amp; O.E.</p>
-              <p className="flex text-[16px]">
-                <span>Net Amount :</span>
-                <span className="min-w-28 text-right tabular-nums">{amount(inv.grandTotal)}</span>
-              </p>
+            <div className="break-inside-avoid">
+              <div className="flex items-end justify-between gap-4 border-t border-black px-1">
+                <p>E. &amp; O.E.</p>
+                <p className="flex text-[16px]">
+                  <span>Net Amount :</span>
+                  <span className="min-w-28 text-right tabular-nums">{amount(inv.grandTotal)}</span>
+                </p>
+              </div>
+
+              <p className="border-t border-black px-1 py-0.5">{amountInWords(inv.grandTotal)}</p>
             </div>
 
-            <p className="border-t border-black px-1 py-0.5">{amountInWords(inv.grandTotal)}</p>
-
             {(bankLines.length > 0 || terms || inv.notes || showQr) && (
-              <div className="flex items-start justify-between gap-3 border-t border-black px-1 py-1 font-normal">
+              <div className="flex break-inside-avoid items-start justify-between gap-3 border-t border-black px-1 py-1 font-normal">
                 <div className="min-w-0">
                 {bankLines.length > 0 && (
                   <>
@@ -394,7 +398,7 @@ export function InvoiceDocument({
               </div>
             )}
 
-            <footer className="flex justify-between gap-4 border-t border-black px-1 pt-0.5 pb-1">
+            <footer className="flex break-inside-avoid justify-between gap-4 border-t border-black px-1 pt-0.5 pb-1">
               <p>{createdAt && `Time : ${clock.format(createdAt).toUpperCase()}`}</p>
               <div className="flex flex-col items-end gap-12 pr-6 text-right">
                 <p>
