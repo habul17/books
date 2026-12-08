@@ -289,6 +289,21 @@
     background-color: var(--muted-foreground);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
   }
+  /*
+   * iPhone Safari draws date fields at its own width and height, so in a half-width column the
+   * date spills over the field beside it. Plain appearance makes it fit its box like other
+   * fields; tapping still opens the iPhone date wheel. iOS only (touch-callout is iOS-only).
+   */
+  @supports (-webkit-touch-callout: none) {
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="date"]::-webkit-date-and-time-value {
+      margin: 0;
+      text-align: left;
+    }
+  }
   /* No scroll bars anywhere: pages and lists still scroll with the mouse wheel, trackpad or finger. */
   * {
     scrollbar-width: none;
