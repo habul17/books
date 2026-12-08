@@ -50,6 +50,7 @@ async function fromSalesDoc(doc: SalesDocDetail, options: EditorOptions) {
     walkInMobile: doc.customerId ? "" : (doc.customerMobile ?? ""),
     priceListId: doc.priceListId,
     placeOfSupply: pickedSupply(doc.placeOfSupply, customer?.stateCode, options),
+    nonGst: doc.nonGst,
     notes: doc.notes ?? "",
     lines: doc.lines.map((l) => editorLine(l, null)),
   };

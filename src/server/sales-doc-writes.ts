@@ -61,7 +61,7 @@ async function prepare(tx: Tx, kind: SalesDocKind, input: SalesDocInput, existin
       qty,
       rate: round2(l.rate),
       discountPct: l.discountPct,
-      gstRate: l.gstRate,
+      gstRate: input.nonGst ? 0 : l.gstRate,
     };
   });
   // Saved in part-number order, numbered again from 1.
@@ -74,6 +74,7 @@ async function prepare(tx: Tx, kind: SalesDocKind, input: SalesDocInput, existin
     ...saleParty(customer, { name: input.walkInName, mobile: input.walkInMobile, fallbackName: "Customer" }),
     placeOfSupply,
     taxType,
+    nonGst: input.nonGst,
     priceListId: input.priceListId,
     notes: input.notes || null,
     reason: kind === "challan" ? input.reason || null : null,

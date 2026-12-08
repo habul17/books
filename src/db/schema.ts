@@ -1104,6 +1104,8 @@ export const salesDocs = pgTable(
     billingAddress: text("billing_address"),
     placeOfSupply: text("place_of_supply"),
     taxType: taxType("tax_type").notNull(),
+    /** Sold without GST, like a non-GST invoice: lines at 0% and printed without tax columns. */
+    nonGst: boolean("non_gst").notNull().default(false),
     priceListId: integer("price_list_id").references(() => priceLists.id, { onDelete: "restrict" }),
     taxableTotal: money("taxable_total").notNull(),
     cgstTotal: money("cgst_total").notNull(),
@@ -1130,6 +1132,10 @@ export const salesDocs = pgTable(
     index("sales_docs_customer_idx").on(t.customerId),
     index("sales_docs_invoice_idx").on(t.invoiceId),
     check("sales_docs_grand_total_check", sql`${t.grandTotal} >= 0`),
+    check(
+      "sales_docs_non_gst_check",
+      sql`NOT ${t.nonGst} OR (${t.cgstTotal} = 0 AND ${t.sgstTotal} = 0 AND ${t.igstTotal} = 0)`,
+    ),
   ],
 );
 

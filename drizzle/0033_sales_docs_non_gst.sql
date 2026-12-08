@@ -1,0 +1,2 @@
+ALTER TABLE "sales_docs" ADD COLUMN "non_gst" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "sales_docs" ADD CONSTRAINT "sales_docs_non_gst_check" CHECK (NOT "sales_docs"."non_gst" OR ("sales_docs"."cgst_total" = 0 AND "sales_docs"."sgst_total" = 0 AND "sales_docs"."igst_total" = 0));

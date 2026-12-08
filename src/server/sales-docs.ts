@@ -48,6 +48,7 @@ export async function searchSalesDocs(kind: SalesDocKind, filters: SalesDocFilte
         customerName: salesDocs.customerName,
         grandTotal: salesDocs.grandTotal,
         status: salesDocs.status,
+        nonGst: salesDocs.nonGst,
       })
       .from(salesDocs)
       .where(where)

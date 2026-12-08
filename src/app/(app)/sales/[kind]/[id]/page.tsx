@@ -11,6 +11,7 @@ import { deleteSalesDocAction } from "@/app/(app)/sales/actions";
 import { DeleteButton } from "@/components/forms/delete-button";
 import { SalesDocStatusButtons } from "@/components/sales-docs/sales-doc-status-buttons";
 import { TransportForm } from "@/components/transport/transport-form";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
@@ -51,6 +52,7 @@ async function Doc({ params }: { params: Props["params"] }) {
       <div className="flex flex-wrap items-center gap-2 print:hidden max-md:*:grow">
         <h1 className="mr-auto flex flex-wrap items-center gap-2 text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2.125rem]">
           <span className="font-mono">{doc.number}</span>
+          {doc.nonGst && <Badge variant="outline">Non-GST</Badge>}
           <SalesDocStatusBadge status={doc.status} />
         </h1>
         <SharePdfButton href={`${salesDocHref(kind, doc.id)}/pdf`} number={doc.number} title={`${info.title} ${doc.number}`} />
@@ -108,6 +110,7 @@ async function Doc({ params }: { params: Props["params"] }) {
       <InvoiceDocument
         invoice={{ ...doc, status: doc.status === "cancelled" ? "cancelled" : "final" }}
         business={business}
+        nonGst={doc.nonGst}
         title={info.title}
         numberLabel={info.numberLabel}
         user={doc.createdByName}

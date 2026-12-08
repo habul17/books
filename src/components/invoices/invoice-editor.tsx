@@ -181,7 +181,7 @@ export function InvoiceEditor({
   const [priceListId, setPriceListId] = useState(initial.priceListId);
   // null follows the customer's state; "" is a sale to another state whose state is not chosen yet.
   const [supply, setSupply] = useState(initial.placeOfSupply);
-  const [nonGst, setNonGst] = useState(kind === "invoice" && (initial.nonGst ?? false));
+  const [nonGst, setNonGst] = useState(initial.nonGst ?? false);
   // Non-GST bills are priced by a markup typed here instead of a price list.
   const [markup, setMarkup] = useState("");
   const markupPct = (() => {
@@ -402,6 +402,7 @@ export function InvoiceEditor({
       walkInMobile: isWalkIn ? walkInMobile : "",
       priceListId: nonGst ? null : priceListId,
       placeOfSupply: supply,
+      nonGst,
       notes,
       lines: lines.map((l) => ({
         productId: l.productId,
@@ -420,7 +421,6 @@ export function InvoiceEditor({
               ...payload,
               paymentType: effectivePayment,
               cashMode,
-              nonGst,
               scanDocumentIds,
               extra,
               fromDocId: initial.fromDocId ?? null,
@@ -621,26 +621,24 @@ export function InvoiceEditor({
             )}
             <div className="col-span-2 flex flex-col gap-1.5">
               <Label id="inv-tax-label">GST</Label>
-              {kind === "invoice" && (
-                <label className="flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 size-5 accent-primary md:size-4"
-                    checked={nonGst}
-                    onChange={(e) => {
-                      touch();
-                      const on = e.target.checked;
-                      setNonGst(on);
-                      // Back to GST: the rows go back to the price list's prices.
-                      if (!on && markup.trim() !== "") void repriceLines(lines, priceListId, null);
-                    }}
-                  />
-                  <span>
-                    Non-GST supply
-                    <span className="block text-xs text-muted-foreground">No tax on this bill; it prints without tax columns.</span>
-                  </span>
-                </label>
-              )}
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-5 accent-primary md:size-4"
+                  checked={nonGst}
+                  onChange={(e) => {
+                    touch();
+                    const on = e.target.checked;
+                    setNonGst(on);
+                    // Back to GST: the rows go back to the price list's prices.
+                    if (!on && markup.trim() !== "") void repriceLines(lines, priceListId, null);
+                  }}
+                />
+                <span>
+                  Non-GST supply
+                  <span className="block text-xs text-muted-foreground">No tax on this {doc?.noun ?? "bill"}; it prints without tax columns.</span>
+                </span>
+              </label>
               {!nonGst && (
               <>
               <div

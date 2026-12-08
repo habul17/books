@@ -42,6 +42,7 @@ export async function SalesDocList({ kind, filters }: { kind: SalesDocKind; filt
                 </span>
                 <span className="text-[0.8125rem] leading-snug break-words text-muted-foreground">
                   <span className="font-mono">{d.number}</span> · <span className="whitespace-nowrap">{formatDate(d.date)}</span>
+                  {d.nonGst && <> · Non-GST</>}
                 </span>
                 <span className="flex justify-end">
                   <SalesDocStatusBadge status={d.status} />

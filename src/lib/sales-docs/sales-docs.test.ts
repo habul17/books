@@ -51,6 +51,11 @@ describe("parseSalesDocInput", () => {
     expect(value).not.toHaveProperty("fromDocId");
   });
 
+  it("keeps the non-GST choice, off unless ticked", () => {
+    expect(parseSalesDocInput(base).value?.nonGst).toBe(false);
+    expect(parseSalesDocInput({ ...base, nonGst: true }).value?.nonGst).toBe(true);
+  });
+
   it("checks the second date and the lines", () => {
     expect(parseSalesDocInput({ ...base, secondDate: "2010-05-10" }).value?.secondDate).toBe("2010-05-10");
     expect(parseSalesDocInput({ ...base, secondDate: "2010-04-30" }).error).toMatch(/cannot be before/);
