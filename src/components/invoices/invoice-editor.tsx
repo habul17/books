@@ -261,21 +261,21 @@ export function InvoiceEditor({
       void repriceLines([lineFromItem(item)], null, markupPct);
     }
     setLines((ls) => {
+      // The part just picked goes to the top so it is in view; saving still orders the bill by part number.
       const same = ls.find((l) => l.productId === item.id);
       if (same) {
-        const qty = (num(same.qty) ?? 0) + 1;
-        return withFifoRates(ls.map((l) => (l.key === same.key ? { ...l, qty: formatQty(qty) } : l)));
+        setJustAdded(same.key);
+        return withFifoRates([{ ...same, qty: formatQty((num(same.qty) ?? 0) + 1) }, ...ls.filter((l) => l.key !== same.key)]);
       }
       const line = lineFromItem(item);
       setJustAdded(line.key);
-      return withFifoRates([...ls, line]);
+      return withFifoRates([line, ...ls]);
     });
   };
 
   const addBlankLine = () => {
     touch();
     setLines((ls) => [
-      ...ls,
       {
         key: newKey(),
         productId: null,
@@ -289,6 +289,7 @@ export function InvoiceEditor({
         available: null,
         rateEdited: true,
       },
+      ...ls,
     ]);
   };
 
@@ -359,13 +360,18 @@ export function InvoiceEditor({
     }
     setLines((ls) => {
       let next = ls.filter((l) => l.productId != null || l.description.trim() !== "");
+      const added: typeof next = [];
       for (const row of scan.rows) {
-        const same = next.find((l) => l.productId === row.item.id);
-        next = same
-          ? next.map((l) => (l.key === same.key ? { ...l, qty: formatQty((num(l.qty) ?? 0) + row.qty) } : l))
-          : [...next, { ...lineFromItem(row.item), qty: formatQty(row.qty) }];
+        const same = [...added, ...next].find((l) => l.productId === row.item.id);
+        const bump = (l: (typeof next)[number]) =>
+          l.key === same?.key ? { ...l, qty: formatQty((num(l.qty) ?? 0) + row.qty) } : l;
+        if (same) {
+          next = next.map(bump);
+          added.splice(0, added.length, ...added.map(bump));
+        } else added.push({ ...lineFromItem(row.item), qty: formatQty(row.qty) });
       }
-      return withFifoRates(next);
+      // Scanned parts go on top in the order they were read, like a part picked by hand.
+      return withFifoRates([...added, ...next]);
     });
   };
 
