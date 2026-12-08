@@ -688,6 +688,8 @@ export const purchaseOrders = pgTable(
     /** When we want the parts to arrive. */
     expectedDate: date("expected_date", { mode: "string" }),
     taxType: taxType("tax_type").notNull(),
+    /** The vendor charged no GST: lines at 0%, no input tax to claim. */
+    nonGst: boolean("non_gst").notNull().default(false),
     taxableTotal: money("taxable_total").notNull(),
     cgstTotal: money("cgst_total").notNull(),
     sgstTotal: money("sgst_total").notNull(),
@@ -704,6 +706,10 @@ export const purchaseOrders = pgTable(
     index("purchase_orders_date_idx").on(t.date.desc(), t.id.desc()),
     index("purchase_orders_vendor_idx").on(t.vendorId),
     check("purchase_orders_grand_total_check", sql`${t.grandTotal} >= 0`),
+    check(
+      "purchase_orders_non_gst_check",
+      sql`NOT ${t.nonGst} OR (${t.cgstTotal} = 0 AND ${t.sgstTotal} = 0 AND ${t.igstTotal} = 0)`,
+    ),
   ],
 );
 
@@ -758,6 +764,8 @@ export const bills = pgTable(
     date: date("date", { mode: "string" }).notNull(),
     dueDate: date("due_date", { mode: "string" }),
     taxType: taxType("tax_type").notNull(),
+    /** The vendor charged no GST: lines at 0%, no input tax to claim. */
+    nonGst: boolean("non_gst").notNull().default(false),
     taxableTotal: money("taxable_total").notNull(),
     cgstTotal: money("cgst_total").notNull(),
     sgstTotal: money("sgst_total").notNull(),
@@ -784,6 +792,10 @@ export const bills = pgTable(
     index("bills_vendor_idx").on(t.vendorId),
     index("bills_purchase_order_idx").on(t.purchaseOrderId),
     check("bills_grand_total_check", sql`${t.grandTotal} >= 0`),
+    check(
+      "bills_non_gst_check",
+      sql`NOT ${t.nonGst} OR (${t.cgstTotal} = 0 AND ${t.sgstTotal} = 0 AND ${t.igstTotal} = 0)`,
+    ),
   ],
 );
 
@@ -875,6 +887,8 @@ export const purchaseReturns = pgTable(
     /** The vendor's bill the goods came on, if known. */
     billRef: text("bill_ref"),
     taxType: taxType("tax_type").notNull(),
+    /** The vendor charged no GST: lines at 0%, no input tax to claim. */
+    nonGst: boolean("non_gst").notNull().default(false),
     reason: text("reason").notNull(),
     taxableTotal: money("taxable_total").notNull(),
     cgstTotal: money("cgst_total").notNull(),
@@ -896,6 +910,10 @@ export const purchaseReturns = pgTable(
     index("purchase_returns_date_idx").on(t.date.desc(), t.id.desc()),
     index("purchase_returns_vendor_idx").on(t.vendorId),
     check("purchase_returns_grand_total_check", sql`${t.grandTotal} >= 0`),
+    check(
+      "purchase_returns_non_gst_check",
+      sql`NOT ${t.nonGst} OR (${t.cgstTotal} = 0 AND ${t.sgstTotal} = 0 AND ${t.igstTotal} = 0)`,
+    ),
   ],
 );
 

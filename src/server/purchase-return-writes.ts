@@ -62,7 +62,7 @@ export async function createPurchaseReturn(input: PurchaseReturnInput, userId: n
         qty,
         rate: l.rate,
         discountPct: l.discountPct,
-        gstRate: l.gstRate,
+        gstRate: input.nonGst ? 0 : l.gstRate,
       };
     });
 
@@ -90,6 +90,7 @@ export async function createPurchaseReturn(input: PurchaseReturnInput, userId: n
         vendorGstin: vendor.gstin,
         billRef: input.billRef || null,
         taxType,
+        nonGst: input.nonGst,
         reason: input.reason,
         notes: input.notes || null,
         ...totals,

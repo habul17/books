@@ -44,6 +44,7 @@ export async function PurchaseOrderList({ filters, limit }: { filters: PurchaseO
                 <span className="text-[0.8125rem] leading-snug break-words text-muted-foreground">
                   <span className="font-mono">{o.number}</span> · <span className="whitespace-nowrap">{formatDate(o.date)}</span>
                   {o.expectedDate && o.status === "open" && <> · expected <span className="whitespace-nowrap">{formatDate(o.expectedDate)}</span></>}
+                  {o.nonGst && <> · Non-GST</>}
                 </span>
                 <span className="flex justify-end">
                   <PurchaseOrderStatusBadge status={o.status} />

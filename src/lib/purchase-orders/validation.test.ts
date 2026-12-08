@@ -6,6 +6,11 @@ const line = { productId: 3, description: "Brake pad", qty: 10, rate: 21.7442199
 const ok = { vendorId: 1, date: "2026-11-05", expectedDate: null, notes: "", lines: [line] };
 
 describe("parsePurchaseOrderInput", () => {
+  it("keeps the non-GST choice, off unless ticked", () => {
+    expect(parsePurchaseOrderInput(ok).value?.nonGst).toBe(false);
+    expect(parsePurchaseOrderInput({ ...ok, nonGst: true }).value?.nonGst).toBe(true);
+  });
+
   it("accepts a valid order and keeps the exact rate", () => {
     expect(parsePurchaseOrderInput(ok).value?.lines[0].rate).toBe(21.7442199);
   });

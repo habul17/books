@@ -26,7 +26,7 @@ async function prepare(tx: Tx, input: PurchaseOrderInput, existing: ExistingOrde
     throw new BillInputError(`This purchase order belongs to the year ${existing.fy}. Keep the date inside that year.`);
   }
   const vendor = await loadPurchaseVendor(tx, input.vendorId, existing?.vendorId);
-  const lines = await buildPurchaseLines(tx, input.lines);
+  const lines = await buildPurchaseLines(tx, input.lines, input.nonGst);
   const taxType = taxTypeFor(business.stateCode || null, vendor.stateCode || business.stateCode || null);
   const { lines: calculated, totals } = calcInvoice(lines, taxType);
   const header = {
@@ -34,6 +34,7 @@ async function prepare(tx: Tx, input: PurchaseOrderInput, existing: ExistingOrde
     date: input.date,
     expectedDate: input.expectedDate,
     taxType,
+    nonGst: input.nonGst,
     notes: input.notes || null,
     ...totals,
   };

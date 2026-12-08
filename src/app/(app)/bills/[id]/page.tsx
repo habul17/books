@@ -54,6 +54,7 @@ async function Bill({
       <div className="flex flex-wrap items-center gap-2 max-md:*:grow">
         <h1 className="mr-auto flex flex-wrap items-center gap-2 text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2.125rem]">
           Bill <span className="font-mono">{b.billNo}</span>
+          {b.nonGst && <Badge variant="outline">Non-GST</Badge>}
           {!final && <Badge variant="destructive">cancelled</Badge>}
         </h1>
         {attached.count > 0 && (

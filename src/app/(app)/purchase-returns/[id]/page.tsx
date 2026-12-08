@@ -33,6 +33,7 @@ async function PurchaseReturn({ params }: { params: PageProps<"/purchase-returns
       <div className="flex flex-wrap items-center gap-2 print:hidden max-md:*:grow">
         <h1 className="mr-auto flex flex-wrap items-center gap-2 text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2.125rem]">
           <span className="font-mono">{pr.number}</span>
+          {pr.nonGst && <Badge variant="outline">Non-GST</Badge>}
           {!final && <Badge variant="destructive">{pr.deletedAt ? "deleted" : "cancelled"}</Badge>}
         </h1>
         <SharePdfButton href={`/purchase-returns/${pr.id}/pdf`} number={pr.number} title={`Purchase return ${pr.number}`} />
@@ -57,6 +58,7 @@ async function PurchaseReturn({ params }: { params: PageProps<"/purchase-returns
       <InvoiceDocument
         invoice={pr}
         business={business}
+        nonGst={pr.nonGst}
         title="Debit Note"
         numberLabel="Note No"
         user={pr.createdByName}

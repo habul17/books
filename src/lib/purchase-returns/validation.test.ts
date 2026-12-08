@@ -6,6 +6,11 @@ const line = { productId: 5, qty: 2, rate: 100, discountPct: 0, gstRate: 18 };
 const ok = { vendorId: 3, date: "2026-11-09", billRef: " B-12 ", reason: "  Damaged  ", notes: "", lines: [line] };
 
 describe("parsePurchaseReturnInput", () => {
+  it("keeps the non-GST choice, off unless ticked", () => {
+    expect(parsePurchaseReturnInput(ok).value?.nonGst).toBe(false);
+    expect(parsePurchaseReturnInput({ ...ok, nonGst: true }).value?.nonGst).toBe(true);
+  });
+
   it("accepts a normal return and tidies text", () => {
     expect(parsePurchaseReturnInput(ok).value).toMatchObject({ billRef: "B-12", reason: "Damaged" });
   });

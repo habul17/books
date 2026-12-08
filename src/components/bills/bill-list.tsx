@@ -36,6 +36,7 @@ export async function BillList({ filters, limit }: { filters: BillFilters; limit
                 <span className="text-[0.8125rem] leading-snug break-words text-muted-foreground">
                   <span className="font-mono">{b.billNo}</span> · <span className="whitespace-nowrap">{formatDate(b.date)}</span>
                   {b.dueDate && <> · due <span className="whitespace-nowrap">{formatDate(b.dueDate)}</span></>}
+                  {b.nonGst && <> · Non-GST</>}
                 </span>
                 <span className="flex justify-end">
                   {b.status === "cancelled" && <Badge variant="destructive">cancelled</Badge>}

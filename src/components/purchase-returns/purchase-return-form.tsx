@@ -70,6 +70,7 @@ export function PurchaseReturnForm({
   const [vendor, setVendor] = useState(initialVendor);
   const [date, setDate] = useState(today);
   const [billRef, setBillRef] = useState("");
+  const [nonGst, setNonGst] = useState(false);
   const [reason, setReason] = useState<string>(PURCHASE_RETURN_REASONS[0]);
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -81,7 +82,7 @@ export function PurchaseReturnForm({
 
   const taxType = taxTypeFor(sellerState, vendor?.stateCode || sellerState);
   const { lines: amounts, totals } = calcInvoice(
-    lines.map((l) => ({ qty: num(l.qty) ?? 0, rate: num(l.rate) ?? 0, discountPct: 0, gstRate: l.gstRate })),
+    lines.map((l) => ({ qty: num(l.qty) ?? 0, rate: num(l.rate) ?? 0, discountPct: 0, gstRate: nonGst ? 0 : l.gstRate })),
     taxType,
   );
 
@@ -118,6 +119,7 @@ export function PurchaseReturnForm({
         vendorId: vendor.id,
         date,
         billRef,
+        nonGst,
         reason,
         notes,
         lines: lines.map((l) => ({
@@ -189,9 +191,24 @@ export function PurchaseReturnForm({
         </Field>
       </div>
 
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={nonGst}
+          onChange={(e) => setNonGst(e.target.checked)}
+          className="mt-0.5 size-5 accent-primary md:size-4"
+        />
+        <span>
+          <span className="font-medium">Non-GST return</span>
+          <span className="block text-xs text-muted-foreground">
+            The parts came on a bill without GST, so every item counts at 0%.
+          </span>
+        </span>
+      </label>
+
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-muted-foreground">
-          Items · {taxType === "inter" ? "IGST (other state)" : "CGST + SGST (same state)"}{" "}
+          Items · {nonGst ? "no GST" : taxType === "inter" ? "IGST (other state)" : "CGST + SGST (same state)"}{" "}
           <InfoTip label="About the rate">
             The rate starts at the part&apos;s last purchase price. Change it to match what the vendor will credit.
           </InfoTip>
@@ -244,7 +261,8 @@ export function PurchaseReturnForm({
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                     GST %
                     <NativeSelect
-                      value={String(l.gstRate)}
+                      value={nonGst ? "0" : String(l.gstRate)}
+                      disabled={nonGst}
                       onChange={(e) => update(l.key, { gstRate: Number(e.target.value) })}
                       className="w-full"
                     >

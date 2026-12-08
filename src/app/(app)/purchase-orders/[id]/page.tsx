@@ -11,6 +11,7 @@ import { PurchaseOrderStatusBadge } from "@/components/purchase-orders/purchase-
 import { deletePurchaseOrderAction } from "@/app/(app)/purchase-orders/actions";
 import { DeleteButton } from "@/components/forms/delete-button";
 import { PurchaseOrderStatusButtons } from "@/components/purchase-orders/purchase-order-status-buttons";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
@@ -32,6 +33,7 @@ async function Order({ params }: { params: PageProps<"/purchase-orders/[id]">["p
       <div className="flex flex-wrap items-center gap-2 print:hidden max-md:*:grow">
         <h1 className="mr-auto flex flex-wrap items-center gap-2 text-[1.75rem] leading-tight font-bold tracking-tight md:text-[2.125rem]">
           <span className="font-mono">{order.number}</span>
+          {order.nonGst && <Badge variant="outline">Non-GST</Badge>}
           <PurchaseOrderStatusBadge status={order.status} />
         </h1>
         <SharePdfButton href={`/purchase-orders/${order.id}/pdf`} number={order.number} title={`Purchase order ${order.number}`} />
@@ -71,6 +73,7 @@ async function Order({ params }: { params: PageProps<"/purchase-orders/[id]">["p
       <InvoiceDocument
         invoice={{ ...order, status: order.status === "cancelled" ? "cancelled" : "final" }}
         business={business}
+        nonGst={order.nonGst}
         title="Purchase Order"
         numberLabel="Order No"
         user={order.createdByName}

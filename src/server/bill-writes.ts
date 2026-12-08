@@ -34,7 +34,7 @@ export async function loadPurchaseVendor(tx: Tx, vendorId: number, keepId?: numb
 }
 
 /** Checks each line's part and fills in what is printed from the catalogue. */
-export async function buildPurchaseLines(tx: Tx, input: BillInput["lines"]) {
+export async function buildPurchaseLines(tx: Tx, input: BillInput["lines"], nonGst = false) {
   const ids = [...new Set(input.map((l) => l.productId).filter((id): id is number => id != null))];
   const found = ids.length
     ? await tx
@@ -59,7 +59,7 @@ export async function buildPurchaseLines(tx: Tx, input: BillInput["lines"]) {
       qty,
       rate: l.rate,
       discountPct: l.discountPct,
-      gstRate: l.gstRate,
+      gstRate: nonGst ? 0 : l.gstRate,
     };
   });
 }
@@ -84,7 +84,7 @@ async function prepare(tx: Tx, input: BillInput, existing: ExistingBill | null) 
     .limit(1);
   if (dup) throw new BillInputError(`Bill ${input.billNo} from ${vendor.name} is already entered.`);
 
-  const lines = await buildPurchaseLines(tx, input.lines);
+  const lines = await buildPurchaseLines(tx, input.lines, input.nonGst);
 
   const taxType = taxTypeFor(business.stateCode || null, vendor.stateCode || business.stateCode || null);
   const { lines: calculated, totals } = calcInvoice(lines, taxType, {
@@ -97,6 +97,7 @@ async function prepare(tx: Tx, input: BillInput, existing: ExistingBill | null) 
     date: input.date,
     dueDate: input.dueDate,
     taxType,
+    nonGst: input.nonGst,
     updatePrices: input.updatePrices,
     notes: input.notes || null,
     ...totals,

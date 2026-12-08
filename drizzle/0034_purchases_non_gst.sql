@@ -1,0 +1,6 @@
+ALTER TABLE "bills" ADD COLUMN "non_gst" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "purchase_orders" ADD COLUMN "non_gst" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "purchase_returns" ADD COLUMN "non_gst" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "bills" ADD CONSTRAINT "bills_non_gst_check" CHECK (NOT "bills"."non_gst" OR ("bills"."cgst_total" = 0 AND "bills"."sgst_total" = 0 AND "bills"."igst_total" = 0));--> statement-breakpoint
+ALTER TABLE "purchase_orders" ADD CONSTRAINT "purchase_orders_non_gst_check" CHECK (NOT "purchase_orders"."non_gst" OR ("purchase_orders"."cgst_total" = 0 AND "purchase_orders"."sgst_total" = 0 AND "purchase_orders"."igst_total" = 0));--> statement-breakpoint
+ALTER TABLE "purchase_returns" ADD CONSTRAINT "purchase_returns_non_gst_check" CHECK (NOT "purchase_returns"."non_gst" OR ("purchase_returns"."cgst_total" = 0 AND "purchase_returns"."sgst_total" = 0 AND "purchase_returns"."igst_total" = 0));

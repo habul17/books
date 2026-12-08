@@ -58,6 +58,7 @@ export async function searchPurchaseReturns(filters: PurchaseReturnFilters, limi
         billRef: purchaseReturns.billRef,
         reason: purchaseReturns.reason,
         grandTotal: purchaseReturns.grandTotal,
+        nonGst: purchaseReturns.nonGst,
         status: purchaseReturns.status,
       })
       .from(purchaseReturns)

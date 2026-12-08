@@ -27,6 +27,8 @@ export const purchaseReturnInputSchema = z.object({
   vendorId: z.number({ error: "Choose a vendor" }).int().positive("Choose a vendor"),
   date: z.iso.date("Date is not valid"),
   billRef: z.string().trim().max(50, "Bill number can be at most 50 characters"),
+  /** The vendor charged no GST: every line is saved at 0%. */
+  nonGst: z.boolean().default(false),
   reason: z
     .string()
     .transform((s) => s.trim().replace(/\s+/g, " "))

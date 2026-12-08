@@ -22,6 +22,8 @@ export const billInputSchema = z
     date: z.iso.date("Bill date is not valid"),
     dueDate: z.iso.date("Due date is not valid").nullable(),
     updatePrices: z.boolean(),
+    /** The vendor charged no GST: every line is saved at 0%. */
+    nonGst: z.boolean().default(false),
     /** False keeps the paise on the bill total, as on the supplier's bill. */
     roundTotal: z.boolean().default(true),
     /** The total printed on the supplier's bill, used when it is only their rounding away. */

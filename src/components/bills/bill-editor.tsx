@@ -53,6 +53,8 @@ export interface BillDraft {
   fromOrderId: number | null;
   updatePrices: boolean;
   roundTotal: boolean;
+  /** The vendor charged no GST: every line counts at 0%. */
+  nonGst?: boolean;
   notes: string;
   lines: BillLineDraft[];
 }
@@ -104,6 +106,7 @@ export function BillEditor({
   const [dueDate, setDueDate] = useState(initial.dueDate);
   const [updatePrices, setUpdatePrices] = useState(initial.updatePrices);
   const [roundTotal, setRoundTotal] = useState(initial.roundTotal);
+  const [nonGst, setNonGst] = useState(initial.nonGst ?? false);
   const [notes, setNotes] = useState(initial.notes);
   const [lines, setLines] = useState(initial.lines);
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +166,7 @@ export function BillEditor({
       qty: num(l.qty) ?? 0,
       rate: num(l.rate) ?? 0,
       discountPct: num(l.discountPct) ?? 0,
-      gstRate: l.gstRate,
+      gstRate: nonGst ? 0 : l.gstRate,
     })),
     taxType,
     { round: roundTotal, printedTotal: isOrder ? null : printedTotal },
@@ -237,6 +240,7 @@ export function BillEditor({
             vendorId: vendor.id,
             date,
             expectedDate: dueDate || null,
+            nonGst,
             notes,
             lines: items,
             scanDocumentId,
@@ -247,6 +251,7 @@ export function BillEditor({
             date,
             dueDate: dueDate || null,
             updatePrices,
+            nonGst,
             roundTotal,
             printedTotal,
             fromOrderId: initial.fromOrderId,
@@ -294,9 +299,24 @@ export function BillEditor({
         </Field>
       </div>
 
+      <label className="flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={nonGst}
+          onChange={(e) => setNonGst(e.target.checked)}
+          className="mt-0.5 size-5 accent-primary md:size-4"
+        />
+        <span>
+          <span className="font-medium">Non-GST {isOrder ? "order" : "bill"}</span>
+          <span className="block text-xs text-muted-foreground">
+            The vendor charges no GST, so every item counts at 0% and there is no GST to claim back.
+          </span>
+        </span>
+      </label>
+
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold text-muted-foreground">
-          Items · {taxType === "inter" ? "IGST (other state)" : "CGST + SGST (same state)"}{" "}
+          Items · {nonGst ? "no GST" : taxType === "inter" ? "IGST (other state)" : "CGST + SGST (same state)"}{" "}
           <InfoTip label="About the rate">
             {isOrder
               ? "The rate starts at the part's last purchase price. Change it if the vendor quoted another rate."
@@ -393,7 +413,8 @@ export function BillEditor({
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                     GST %
                     <NativeSelect
-                      value={String(l.gstRate)}
+                      value={nonGst ? "0" : String(l.gstRate)}
+                      disabled={nonGst}
                       onChange={(e) => update(l.key, { gstRate: Number(e.target.value) })}
                       className="w-full"
                     >

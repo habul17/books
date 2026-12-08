@@ -14,6 +14,11 @@ const ok = {
 };
 
 describe("parseBillInput", () => {
+  it("keeps the non-GST choice, off unless ticked", () => {
+    expect(parseBillInput(ok).value?.nonGst).toBe(false);
+    expect(parseBillInput({ ...ok, nonGst: true }).value?.nonGst).toBe(true);
+  });
+
   it("accepts a valid bill and keeps the exact rate", () => {
     expect(parseBillInput(ok).value?.lines[0].rate).toBe(21.7442199);
   });

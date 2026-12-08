@@ -12,6 +12,8 @@ export const purchaseOrderInputSchema = z
     vendorId: z.number({ error: "Choose a vendor" }).int().positive("Choose a vendor"),
     date: z.iso.date("Order date is not valid"),
     expectedDate: z.iso.date("Expected date is not valid").nullable(),
+    /** The vendor charged no GST: every line is saved at 0%. */
+    nonGst: z.boolean().default(false),
     notes: z.string().trim().max(2000, "Notes can be at most 2000 characters"),
     lines: z
       .array(billLineSchema)

@@ -64,6 +64,7 @@ export async function NewBillForm({ vendorId, fromOrderId = null }: { vendorId: 
           fromOrderId: order?.id ?? null,
           updatePrices: true,
           roundTotal: true,
+          nonGst: order?.nonGst ?? false,
           notes: "",
           lines: order?.lines.map((l) => editorLine(l, "o")) ?? [],
         }}
@@ -118,6 +119,7 @@ export async function EditPurchaseOrderForm({ id }: { id: number }) {
         fromOrderId: null,
         updatePrices: false,
         roundTotal: true,
+        nonGst: order.nonGst,
         notes: order.notes ?? "",
         lines: order.lines.map((l) => editorLine(l, "e")),
       }}
@@ -142,6 +144,7 @@ export async function EditBillForm({ id }: { id: number }) {
         dueDate: bill.dueDate ?? "",
         fromOrderId: null,
         updatePrices: bill.updatePrices,
+        nonGst: bill.nonGst,
         // A total with paise means the bill was saved without rounding.
         roundTotal: Number.isInteger(Math.round(bill.grandTotal * 100) / 100),
         notes: bill.notes ?? "",

@@ -59,6 +59,7 @@ export async function searchBills(filters: BillFilters, limit = BILL_LIMIT) {
         vendorId: bills.vendorId,
         vendorName: vendors.name,
         grandTotal: bills.grandTotal,
+        nonGst: bills.nonGst,
         status: bills.status,
       })
       .from(bills)

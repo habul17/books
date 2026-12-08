@@ -35,6 +35,7 @@ export async function PurchaseReturnList({ filters }: { filters: PurchaseReturnF
                 </span>
                 <span className="text-[0.8125rem] leading-snug break-words text-muted-foreground">
                   <span className="font-mono">{r.number}</span> · <span className="whitespace-nowrap">{formatDate(r.date)}</span> · {r.reason}
+                  {r.nonGst && <> · Non-GST</>}
                   {r.billRef && <> · bill {r.billRef}</>}
                 </span>
                 <span className="flex justify-end">

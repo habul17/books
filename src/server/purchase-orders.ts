@@ -47,6 +47,7 @@ export async function searchPurchaseOrders(filters: PurchaseOrderFilters, limit 
         expectedDate: purchaseOrders.expectedDate,
         vendorName: vendors.name,
         grandTotal: purchaseOrders.grandTotal,
+        nonGst: purchaseOrders.nonGst,
         status: purchaseOrders.status,
       })
       .from(purchaseOrders)

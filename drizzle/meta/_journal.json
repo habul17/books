@@ -239,6 +239,13 @@
       "when": 1796706147749,
       "tag": "0033_sales_docs_non_gst",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796709173960,
+      "tag": "0034_purchases_non_gst",
+      "breakpoints": true
     }
   ]
 }

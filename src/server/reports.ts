@@ -374,7 +374,8 @@ export async function gstSummary(period: Period) {
         igst: total(sql`${bills.igstTotal}`),
       })
       .from(bills)
-      .where(and(eq(bills.status, "final"), between(bills.date, period.from, period.to))),
+      // Non-GST bills carry no input credit, so they stay out of the GST figures.
+      .where(and(eq(bills.status, "final"), eq(bills.nonGst, false), between(bills.date, period.from, period.to))),
     db
       .select({
         count: rowCount(),
@@ -400,7 +401,13 @@ export async function gstSummary(period: Period) {
         igst: total(sql`${purchaseReturns.igstTotal}`),
       })
       .from(purchaseReturns)
-      .where(and(eq(purchaseReturns.status, "final"), between(purchaseReturns.date, period.from, period.to))),
+      .where(
+        and(
+          eq(purchaseReturns.status, "final"),
+          eq(purchaseReturns.nonGst, false),
+          between(purchaseReturns.date, period.from, period.to),
+        ),
+      ),
     db
       .select({
         rate: invoiceLines.gstRate,
