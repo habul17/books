@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { saveVendorPayment, scanSlipAction } from "@/app/(app)/payments-made/actions";
+import { PartyNotes } from "@/components/forms/party-notes";
 import { VendorBalance as Balance } from "@/components/vendors/vendor-balance";
 import { Field, SaveRow, useSaveForm } from "@/components/forms/save-form";
 import { ScanBox, ScanWarnings } from "@/components/forms/scan-box";
@@ -100,6 +101,7 @@ function PaymentFields({ id, initial, backHref, scanDocumentId }: FormProps & { 
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">Vendor</span>
         <VendorPicker value={vendor} onChange={setVendor} />
+        <PartyNotes notes={vendor?.notes} label="Vendor notes" />
       </div>
 
       {vendor && (

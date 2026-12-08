@@ -100,6 +100,7 @@ const pickedColumns = {
   mobile: vendors.mobile,
   stateCode: vendors.stateCode,
   paymentTermsDays: vendors.paymentTermsDays,
+  notes: vendors.notes,
   balance: vendorBalance,
 };
 

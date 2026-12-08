@@ -1,11 +1,12 @@
 "use client";
 
-import { PlusIcon, StickyNoteIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { repriceItems, saveInvoice, scanOrderAction } from "@/app/(app)/invoices/actions";
 import { saveSalesDoc } from "@/app/(app)/sales/actions";
+import { PartyNotes } from "@/components/forms/party-notes";
 import { PartPhoto } from "@/components/catalogue/part-photo";
 import { ScanBox, ScanWarnings } from "@/components/forms/scan-box";
 import { Button, buttonVariants, PRIMARY_PILL } from "@/components/ui/button";
@@ -517,12 +518,7 @@ export function InvoiceEditor({
             ) : (
               <CustomerPicker value={customer} onChange={chooseCustomer} />
             )}
-            {!isWalkIn && customer?.notes?.trim() && (
-              <div className="flex gap-2 rounded-md border px-3 py-2 text-sm" aria-label="Customer notes">
-                <StickyNoteIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <p className="break-words whitespace-pre-wrap">{customer.notes.trim()}</p>
-              </div>
-            )}
+            {!isWalkIn && <PartyNotes notes={customer?.notes} label="Customer notes" />}
             {overLimit && (
               <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
                 <TriangleAlertIcon className="size-4" /> Over credit limit: balance would be{" "}

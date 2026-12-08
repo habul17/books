@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { findBillItems } from "@/app/(app)/bills/actions";
 import { savePurchaseReturn, scanPurchaseReturnAction } from "@/app/(app)/purchase-returns/actions";
+import { PartyNotes } from "@/components/forms/party-notes";
 import { ScanBox, ScanWarnings } from "@/components/forms/scan-box";
 import { Field } from "@/components/forms/save-form";
 import { ItemPicker } from "@/components/invoices/item-picker";
@@ -157,6 +158,7 @@ export function PurchaseReturnForm({
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">Send back to vendor</span>
         <VendorPicker value={vendor} onChange={setVendor} />
+        <PartyNotes notes={vendor?.notes} label="Vendor notes" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">

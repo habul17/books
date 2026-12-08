@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { findBillItems, lastBillPricesAction, saveBill } from "@/app/(app)/bills/actions";
 import { savePurchaseOrder } from "@/app/(app)/purchase-orders/actions";
+import { PartyNotes } from "@/components/forms/party-notes";
 import { Field } from "@/components/forms/save-form";
 import { ItemPicker } from "@/components/invoices/item-picker";
 import { Button, buttonVariants, PRIMARY_PILL } from "@/components/ui/button";
@@ -274,6 +275,7 @@ export function BillEditor({
       <div className="flex flex-col gap-1.5">
         <span className="text-sm font-medium">Vendor</span>
         <VendorPicker value={vendor} onChange={chooseVendor} />
+        <PartyNotes notes={vendor?.notes} label="Vendor notes" />
         {!vendor && scannedSupplier && <AddScannedVendor supplier={scannedSupplier} onAdded={chooseVendor} />}
       </div>
 
