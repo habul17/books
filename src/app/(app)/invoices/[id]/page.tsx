@@ -95,6 +95,7 @@ async function Invoice({ params }: { params: PageProps<"/invoices/[id]">["params
         business={business}
         payQr
         nonGst={inv.nonGst}
+        title={inv.nonGst ? "Invoice" : undefined}
         extra={inv.shownExtra}
         paymentTerms={inv.paymentType === "cash" ? PAYMENT_MODE_LABELS[inv.cashMode ?? "cash"] : "Credit"}
         user={inv.createdByName}
