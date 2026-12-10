@@ -262,6 +262,8 @@ async function ownerFigures(today: string) {
       /** The same days of last month that this month is compared with. */
       comparedTo: previous,
       now: { ...now, profit: profitNow.net },
+      /** Purchase cost (before GST) of the parts sold this month, for profit as a % of cost. */
+      costOfSales: profitNow.costOfSales,
       before: { ...before, profit: profitBefore.net },
     },
     /** Profit from money received this month, shared half and half between the partners, less their expenses. */

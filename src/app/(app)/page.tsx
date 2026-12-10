@@ -124,7 +124,9 @@ function dayRange(from: string, to: string) {
 }
 
 function ThisMonth({ f }: { f: Figures }) {
-  const { now, before, comparedTo } = f.month;
+  const { now, before, comparedTo, costOfSales } = f.month;
+  // Profit as a % of what the parts sold cost: buy at 100, profit 25 → 25%.
+  const onCost = costOfSales > 0 ? `${((now.profit / costOfSales) * 100).toFixed(1)}% on cost` : undefined;
   // Which way is good news: more sales and profit, fewer expenses. Purchases are neither.
   const tiles = [
     { label: "Sales", key: "sales", href: "/reports/sales", good: "up" },
@@ -141,6 +143,7 @@ function ThisMonth({ f }: { f: Figures }) {
             label={t.label}
             value={formatMoney(now[t.key])}
             badge={<Change now={now[t.key]} before={before[t.key]} good={t.good} />}
+            note={t.key === "profit" ? onCost : undefined}
             href={t.href}
             negative={now[t.key] < 0}
           />
