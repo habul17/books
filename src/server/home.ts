@@ -264,6 +264,8 @@ async function ownerFigures(today: string) {
       now: { ...now, profit: profitNow.net },
       /** Purchase cost (before GST) of the parts sold this month, for profit as a % of cost. */
       costOfSales: profitNow.costOfSales,
+      /** Sales less that cost, before any expenses: the markup the % is worked out from. */
+      gross: profitNow.gross,
       before: { ...before, profit: profitBefore.net },
     },
     /** Profit from money received this month, shared half and half between the partners, less their expenses. */
