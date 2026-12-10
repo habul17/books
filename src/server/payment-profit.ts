@@ -34,6 +34,7 @@ export async function loadPaymentProfits(db: Db, customerIds: number[]): Promise
           then ${invoices.taxableTotal} - sum(${invoiceLines.cost} * ${invoiceLines.qty}) end`.mapWith((v) =>
           v == null ? null : Number(v),
         ),
+        cost: sql<number | null>`sum(${invoiceLines.cost} * ${invoiceLines.qty})`.mapWith((v) => (v == null ? null : Number(v))),
       })
       .from(invoices)
       .innerJoin(invoiceLines, eq(invoiceLines.invoiceId, invoices.id))

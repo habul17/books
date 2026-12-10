@@ -129,6 +129,8 @@ export function ShareCard({
   footer?: ReactNode;
 }) {
   const f = figures;
+  // Markup on the parts behind this money: bought at 100, profit 25 → 25%.
+  const onCost = f.cost > 0 ? `${((f.profit / f.cost) * 100).toFixed(1)}% on cost. ` : "";
   return (
     <div className="glass overflow-hidden rounded-3xl">
       <div className="grid divide-foreground/[0.07] max-sm:divide-y sm:grid-cols-2 sm:divide-x">
@@ -142,8 +144,8 @@ export function ShareCard({
           label="Profit in it"
           note={
             f.untraced > 0
-              ? `Before GST. ${formatMoney(f.untraced)} was for old dues, advances or parts without a cost, not counted.`
-              : "Before GST"
+              ? `${onCost}Before GST. ${formatMoney(f.untraced)} was for old dues, advances or parts without a cost, not counted.`
+              : `${onCost}Before GST`
           }
           value={formatMoney(f.profit)}
           tone={f.profit > 0 ? "good" : f.profit < 0 ? "bad" : undefined}

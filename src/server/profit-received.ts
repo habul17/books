@@ -19,6 +19,8 @@ export interface ReceivedFigures {
   received: number;
   /** Profit before GST in the money received. */
   profit: number;
+  /** Purchase cost (before GST) of the parts behind that profit. */
+  cost: number;
   /** Money whose profit is not known: old dues, advances, parts without a purchase cost. */
   untraced: number;
 }
@@ -35,6 +37,7 @@ interface Sums {
   cash: number;
   payments: number;
   profit: number;
+  cost: number;
   untraced: number;
 }
 
@@ -43,6 +46,7 @@ const figures = (s: Sums): ReceivedFigures => ({
   payments: round2(s.payments),
   received: round2(round2(s.cash) + round2(s.payments)),
   profit: round2(s.profit),
+  cost: round2(s.cost),
   untraced: round2(Math.max(s.untraced, 0)),
 });
 
@@ -67,6 +71,7 @@ export async function profitReceived(p: Period): Promise<{ total: ReceivedFigure
           then ${invoices.taxableTotal} - sum(${invoiceLines.cost} * ${invoiceLines.qty}) end`.mapWith((v) =>
           v == null ? null : Number(v),
         ),
+        cost: sql<number | null>`sum(${invoiceLines.cost} * ${invoiceLines.qty})`.mapWith((v) => (v == null ? null : Number(v))),
       })
       .from(invoices)
       .innerJoin(invoiceLines, eq(invoiceLines.invoiceId, invoices.id))
@@ -81,6 +86,10 @@ export async function profitReceived(p: Period): Promise<{ total: ReceivedFigure
           when bool_and(${creditNoteLines.cost} is not null)
           then ${creditNotes.taxableTotal} - sum(${creditNoteLines.cost} * ${creditNoteLines.qty}) end`.mapWith((v) =>
           v == null ? null : Number(v),
+        ),
+        // Cost back on the shelf: only parts restocked.
+        cost: sql<number | null>`case when ${creditNotes.restocked} then sum(${creditNoteLines.cost} * ${creditNoteLines.qty}) else 0 end`.mapWith(
+          (v) => (v == null ? null : Number(v)),
         ),
       })
       .from(creditNotes)
@@ -97,29 +106,30 @@ export async function profitReceived(p: Period): Promise<{ total: ReceivedFigure
     paid.map((r) => r.customerId),
   );
 
-  const total: Sums = { cash: 0, payments: 0, profit: 0, untraced: 0 };
+  const total: Sums = { cash: 0, payments: 0, profit: 0, cost: 0, untraced: 0 };
   const byMonth = new Map<string, Sums>();
   const add = (date: string, part: Partial<Sums>) => {
     const key = date.slice(0, 7);
-    const month = byMonth.get(key) ?? { cash: 0, payments: 0, profit: 0, untraced: 0 };
+    const month = byMonth.get(key) ?? { cash: 0, payments: 0, profit: 0, cost: 0, untraced: 0 };
     byMonth.set(key, month);
     for (const sums of [total, month]) {
       sums.cash += part.cash ?? 0;
       sums.payments += part.payments ?? 0;
       sums.profit += part.profit ?? 0;
+      sums.cost += part.cost ?? 0;
       sums.untraced += part.untraced ?? 0;
     }
   };
-  for (const s of cashSales) add(s.date, s.profit == null ? { cash: s.total, untraced: s.total } : { cash: s.total, profit: s.profit });
+  for (const s of cashSales) add(s.date, s.profit == null ? { cash: s.total, untraced: s.total } : { cash: s.total, profit: s.profit, cost: s.cost ?? 0 });
   for (const r of cashRefunds) {
-    add(r.date, r.profit == null ? { cash: -r.total, untraced: -r.total } : { cash: -r.total, profit: -r.profit });
+    add(r.date, r.profit == null ? { cash: -r.total, untraced: -r.total } : { cash: -r.total, profit: -r.profit, cost: -(r.cost ?? 0) });
   }
   for (const r of paid) {
     const s = settled.get(r.id);
-    add(r.date, s ? { payments: r.amount, profit: s.profit, untraced: s.untraced } : { payments: r.amount, untraced: r.amount });
+    add(r.date, s ? { payments: r.amount, profit: s.profit, cost: s.cost, untraced: s.untraced } : { payments: r.amount, untraced: r.amount });
   }
 
-  const none: Sums = { cash: 0, payments: 0, profit: 0, untraced: 0 };
+  const none: Sums = { cash: 0, payments: 0, profit: 0, cost: 0, untraced: 0 };
   return {
     total: figures(total),
     months: periodMonths(p.from, p.to).map((m) => ({ ...m, ...figures(byMonth.get(m.month) ?? none) })),
