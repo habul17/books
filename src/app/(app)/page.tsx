@@ -198,38 +198,42 @@ function OwedAndOwing({ f }: { f: Figures }) {
   );
 }
 
-function MoneyAndGst({ f }: { f: Figures }) {
+function Money({ f }: { f: Figures }) {
+  return (
+    <Section title="Cash and bank">
+      <Rows
+        rows={[
+          { label: "Cash in hand", value: formatMoney(f.money.cash), href: "/banking", negative: f.money.cash < 0 },
+          { label: "In the bank", value: formatMoney(f.money.bank), href: "/banking", negative: f.money.bank < 0 },
+          {
+            label: "Total",
+            note: f.money.openingSet ? undefined : "Opening balances not entered yet",
+            value: formatMoney(f.money.total),
+            href: "/banking",
+            strong: true,
+            negative: f.money.total < 0,
+          },
+        ]}
+      />
+    </Section>
+  );
+}
+
+/** Sits under the profit, so what is owed to the government is seen next to what was earned. */
+function Gst({ f }: { f: Figures }) {
   const g = f.gst;
   return (
-    <div className={PAIR}>
-      <Section title="Cash and bank">
-        <Rows
-          rows={[
-            { label: "Cash in hand", value: formatMoney(f.money.cash), href: "/banking", negative: f.money.cash < 0 },
-            { label: "In the bank", value: formatMoney(f.money.bank), href: "/banking", negative: f.money.bank < 0 },
-            {
-              label: "Total",
-              note: f.money.openingSet ? undefined : "Opening balances not entered yet",
-              value: formatMoney(f.money.total),
-              href: "/banking",
-              strong: true,
-              negative: f.money.total < 0,
-            },
-          ]}
-        />
-      </Section>
-      <Section title="GST this month">
-        <Rows
-          rows={[
-            { label: "GST on sales", value: formatMoney(g.output), href: "/reports/gst" },
-            { label: "GST on purchases and expenses", value: formatMoney(g.input), href: "/reports/gst" },
-            g.payable >= 0
-              ? { label: "GST to pay", value: formatMoney(g.payable), href: "/reports/gst", strong: true }
-              : { label: "GST credit to carry forward", value: formatMoney(-g.payable), href: "/reports/gst", strong: true },
-          ]}
-        />
-      </Section>
-    </div>
+    <Section title="GST this month" note="By bill date">
+      <Rows
+        rows={[
+          { label: "GST on sales", value: formatMoney(g.output), href: "/reports/gst" },
+          { label: "GST on purchases and expenses", value: formatMoney(g.input), href: "/reports/gst" },
+          g.payable >= 0
+            ? { label: "GST to pay", value: formatMoney(g.payable), href: "/reports/gst", strong: true }
+            : { label: "GST credit to carry forward", value: formatMoney(-g.payable), href: "/reports/gst", strong: true },
+        ]}
+      />
+    </Section>
   );
 }
 
@@ -368,11 +372,12 @@ async function Dashboard() {
       <Today f={f} />
       <ThisMonth f={f} />
       <Earned f={f} />
+      <Gst f={f} />
       <OwedAndOwing f={f} />
       <Section title="Sales and purchases" note="Last 6 months, with GST">
         <MonthChart rows={f.chart} href="/reports/sales" />
       </Section>
-      <MoneyAndGst f={f} />
+      <Money f={f} />
       <Stock d={d} />
       <TopLists f={f} />
       <OpenOrders d={d} />
