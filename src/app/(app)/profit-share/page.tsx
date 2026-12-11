@@ -179,7 +179,8 @@ function Withdrawals({ data }: { data: ProfitShareData }) {
                     <span className="font-semibold tabular-nums">{formatMoney(w.amount)}</span>
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {formatDate(w.date)} · {PAID_BY_LABELS[w.paidBy]}
+                    {w.forMonth ? `${monthName(w.forMonth)} profit · taken on ${formatDate(w.date)}` : formatDate(w.date)} ·{" "}
+                    {PAID_BY_LABELS[w.paidBy]}
                   </span>
                   {w.note && <span className="text-sm break-words">{w.note}</span>}
                 </span>

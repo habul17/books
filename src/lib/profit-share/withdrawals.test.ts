@@ -61,6 +61,25 @@ describe("withdrawnIn", () => {
     expect(r.forExpense).toEqual({ rent: { ashi: 2500, dad: 2500 } });
   });
 
+  it("counts a withdrawal in the month whose profit it was, not the day taken", () => {
+    const all = [
+      w({ id: "a", partner: "dad", amount: 5000, date: "2026-12-02", forMonth: "2026-11" }),
+      w({ id: "b", partner: "dad", amount: 700, date: "2026-12-02" }),
+    ];
+    expect(withdrawnIn(all, "2026-11-01", "2026-11-30").taken.dad).toBe(5000);
+    expect(withdrawnIn(all, "2026-11-15", "2026-11-20").taken.dad).toBe(5000);
+    expect(withdrawnIn(all, "2026-12-01", "2026-12-31").taken.dad).toBe(700);
+  });
+
+  it("reads the profit month, dropping it when it is the month taken", () => {
+    const base = { partner: "dad", date: "2026-12-02", amount: "5000", paidBy: "cash" };
+    expect(parseWithdrawal({ ...base, forMonth: "2026-11" }).value?.forMonth).toBe("2026-11");
+    expect(parseWithdrawal({ ...base, forMonth: "2026-12" }).value?.forMonth).toBeUndefined();
+    expect(parseWithdrawal({ ...base, forMonth: "" }).value?.forMonth).toBeUndefined();
+    expect(parseWithdrawal({ ...base, forMonth: "2027-01" }).error).toBe("The profit month cannot be after the date taken");
+    expect(parseWithdrawal({ ...base, forMonth: "2026-13" }).error).toBe("Choose a month");
+  });
+
   it("reads the expense a withdrawal was for", () => {
     expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "rent" }).value?.expenseId).toBe("rent");
     expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "" }).value?.expenseId).toBeUndefined();

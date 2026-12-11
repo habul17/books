@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { formatMoney } from "@/lib/format";
 import { PARTNER_NAMES, PARTNERS, type Partner, type ShareExpense } from "@/lib/profit-share/share";
-import { MAX_NOTE, PAID_BY, PAID_BY_LABELS, type Withdrawal } from "@/lib/profit-share/withdrawals";
+import { MAX_NOTE, monthName, PAID_BY, PAID_BY_LABELS, type Withdrawal } from "@/lib/profit-share/withdrawals";
 
 /** Marks money a partner took out, as their profit or for an expense set from profit, or changes one. */
 export function WithdrawalForm({
@@ -27,6 +27,13 @@ export function WithdrawalForm({
   const { state, pending, onSubmit, onChange, dirty } = useSaveForm(saveWithdrawal);
   const who = withdrawal?.partner ?? partner;
   const amountRef = useRef<HTMLInputElement>(null);
+  // This month and the 11 before it, newest first, plus a saved month older than that.
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    d.setUTCMonth(d.getUTCMonth() - i);
+    return d.toISOString().slice(0, 7);
+  });
+  if (withdrawal?.forMonth && !months.includes(withdrawal.forMonth)) months.push(withdrawal.forMonth);
 
   // Picking an expense (or the partner, with an expense picked) fills in that partner's part of it.
   const fillAmount = (e: React.FormEvent<HTMLFormElement>) => {
@@ -96,6 +103,21 @@ export function WithdrawalForm({
           <Input id="w-date" name="date" type="date" required max={today} defaultValue={withdrawal?.date ?? today} />
         </Field>
       </div>
+
+      <Field
+        label="Profit of"
+        htmlFor="w-month"
+        hint="Taking last month's profit early this month? Pick last month. It counts there, and Banking still shows the date taken."
+      >
+        <NativeSelect id="w-month" name="forMonth" defaultValue={withdrawal?.forMonth ?? ""} className="w-full">
+          <NativeSelectOption value="">The month it was taken</NativeSelectOption>
+          {months.map((m) => (
+            <NativeSelectOption key={m} value={m}>
+              {monthName(m)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </Field>
 
       <Field label="How it was taken" htmlFor="w-paid">
         <NativeSelect id="w-paid" name="paidBy" defaultValue={withdrawal?.paidBy ?? "cash"} className="w-full">

@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { getDb, withTransaction, type Tx } from "@/db";
 import { moneyEntries, settings } from "@/db/schema";
 import { MAX_SHARE_EXPENSES, PARTNER_NAMES, parseShareExpense, readShareExpenses } from "@/lib/profit-share/share";
-import { MAX_WITHDRAWALS, parseWithdrawal, readWithdrawals, type Withdrawal, type WithdrawalInput } from "@/lib/profit-share/withdrawals";
+import { MAX_WITHDRAWALS, monthName, parseWithdrawal, profitMonth, readWithdrawals, type Withdrawal, type WithdrawalInput } from "@/lib/profit-share/withdrawals";
 import { isOwner, requireUser } from "@/server/auth";
 import { todayInIndia } from "@/server/invoice-writes";
 import { loadShareExpenses, SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
@@ -111,7 +111,8 @@ function withdrawalsHref(date: string): string {
 
 /** The Banking entry that takes a withdrawal off Cash or Bank. `expense`: the expense it was for, if any. */
 const bankingEntry = (w: WithdrawalInput, expense?: string) => {
-  const what = expense ? `Profit share withdrawal for ${expense}` : "Profit share withdrawal";
+  const of = w.forMonth ? ` (${monthName(w.forMonth)} profit)` : "";
+  const what = (expense ? `Profit share withdrawal for ${expense}` : "Profit share withdrawal") + of;
   return {
     date: w.date,
     kind: "owner_out" as const,
@@ -186,7 +187,8 @@ export async function saveWithdrawal(_prev: ActionState, formData: FormData): Pr
     return { error: "Could not save. Please try again." };
   }
   revalidatePath("/", "layout");
-  redirect(withdrawalsHref(parsed.value.date));
+  // Back to the month the profit counts in, where the withdrawal is listed.
+  redirect(withdrawalsHref(`${profitMonth(parsed.value)}-01`));
 }
 
 /** Deletes a withdrawal marked by mistake, and its Banking entry. Then shows the Profit Share screen. */
