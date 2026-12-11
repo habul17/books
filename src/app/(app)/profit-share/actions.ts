@@ -9,10 +9,10 @@ import { redirect } from "next/navigation";
 import { getDb, withTransaction, type Tx } from "@/db";
 import { moneyEntries, settings } from "@/db/schema";
 import { MAX_SHARE_EXPENSES, PARTNER_NAMES, parseShareExpense, readShareExpenses } from "@/lib/profit-share/share";
-import { MAX_WITHDRAWALS, monthName, parseWithdrawal, profitMonth, readWithdrawals, type Withdrawal, type WithdrawalInput } from "@/lib/profit-share/withdrawals";
+import { MAX_WITHDRAWALS, monthName, overdrawn, parseWithdrawal, profitMonth, readWithdrawals, type Withdrawal, type WithdrawalInput } from "@/lib/profit-share/withdrawals";
 import { isOwner, requireUser } from "@/server/auth";
 import { todayInIndia } from "@/server/invoice-writes";
-import { loadShareExpenses, SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
+import { loadShareExpenses, partnerFinal, SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
 
 export interface ActionState {
   ok?: boolean;
@@ -156,9 +156,12 @@ export async function saveWithdrawal(_prev: ActionState, formData: FormData): Pr
     parsed.value.expenseId == null ? undefined : (await loadShareExpenses()).find((e) => e.id === parsed.value.expenseId);
   if (parsed.value.expenseId != null && !expense) return { error: "That expense was deleted. Choose another one." };
 
+  const final = await partnerFinal(parsed.value.partner, profitMonth(parsed.value));
   try {
     const error = await withTransaction(async (tx) => {
       const list = await lockedWithdrawals(tx);
+      const tooMuch = overdrawn(parsed.value, final, list.filter((w) => w.id !== id));
+      if (tooMuch) return tooMuch;
       const entry = bankingEntry(parsed.value, expense?.name);
       if (id != null) {
         const old = list.find((w) => w.id === id);

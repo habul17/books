@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 
+import { formatMoney } from "@/lib/format";
 import { PAYMENT_MAX } from "@/lib/payments/validation";
 
 import { PARTNER_NAMES, PARTNERS, type Parsed, type Partner } from "./share";
@@ -123,4 +124,25 @@ export function withdrawnIn(all: Withdrawal[], from: string, to: string) {
     }
   }
   return { list, taken: { ashi: round2(taken.ashi), dad: round2(taken.dad) }, forExpense };
+}
+
+/** First and last day of a YYYY-MM month. */
+export function monthDates(ym: string): { from: string; to: string } {
+  const [y, m] = ym.split("-").map(Number);
+  return { from: `${ym}-01`, to: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
+}
+
+/**
+ * Stops a partner taking more of a month's profit than is left of it. `final` is their share of that
+ * month less their expenses; `others` are the saved withdrawals other than the one being saved.
+ * Money taken for an expense is not limited here: the expense already came off their share.
+ */
+export function overdrawn(w: WithdrawalInput, final: number, others: Withdrawal[]): string | null {
+  if (w.expenseId != null) return null;
+  const month = profitMonth(w);
+  const { from, to } = monthDates(month);
+  const left = round2(final - withdrawnIn(others, from, to).taken[w.partner]);
+  if (w.amount <= left + 0.005) return null;
+  const whose = `${PARTNER_NAMES[w.partner]}'s ${monthName(month)} profit`;
+  return left > 0 ? `Only ${formatMoney(left)} of ${whose} is left to take.` : `Nothing is left of ${whose} to take.`;
 }

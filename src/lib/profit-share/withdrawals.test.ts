@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseWithdrawal, readWithdrawals, withdrawnIn, type Withdrawal } from "./withdrawals";
+import { overdrawn, parseWithdrawal, readWithdrawals, withdrawnIn, type Withdrawal } from "./withdrawals";
 
 const w = (over: Partial<Withdrawal> = {}): Withdrawal => ({
   id: "w1",
@@ -83,5 +83,20 @@ describe("withdrawnIn", () => {
   it("reads the expense a withdrawal was for", () => {
     expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "rent" }).value?.expenseId).toBe("rent");
     expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "" }).value?.expenseId).toBeUndefined();
+  });
+});
+
+describe("overdrawn", () => {
+  const nov = { partner: "dad" as const, date: "2026-12-10", paidBy: "cash" as const, note: "", forMonth: "2026-11" };
+  const taken = [w({ id: "a", partner: "dad", amount: 3000, date: "2026-12-02", forMonth: "2026-11" })];
+
+  it("allows part of a month's profit, then the rest, but no more", () => {
+    expect(overdrawn({ ...nov, amount: 2000 }, 5000, taken)).toBeNull();
+    expect(overdrawn({ ...nov, amount: 2000.01 }, 5000, taken)).toMatch(/^Only ₹2,000.00 of Dad's November 2026 profit/);
+    expect(overdrawn({ ...nov, amount: 1 }, 3000, taken)).toBe("Nothing is left of Dad's November 2026 profit to take.");
+  });
+
+  it("does not limit money taken for an expense", () => {
+    expect(overdrawn({ ...nov, amount: 9000, expenseId: "rent" }, 0, taken)).toBeNull();
   });
 });

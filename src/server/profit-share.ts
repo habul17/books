@@ -4,8 +4,8 @@ import { eq } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { settings } from "@/db/schema";
-import { readShareExpenses, shareProfit, type ShareExpense } from "@/lib/profit-share/share";
-import { readWithdrawals, withdrawnIn, type Withdrawal } from "@/lib/profit-share/withdrawals";
+import { readShareExpenses, shareProfit, type Partner, type ShareExpense } from "@/lib/profit-share/share";
+import { monthDates, readWithdrawals, withdrawnIn, type Withdrawal } from "@/lib/profit-share/withdrawals";
 import type { Period } from "@/lib/reports/period";
 
 import { requireOwner } from "./auth";
@@ -64,4 +64,11 @@ export async function getShareExpense(id: string): Promise<ShareExpense | null> 
 export async function getWithdrawal(id: string): Promise<Withdrawal | null> {
   await requireOwner();
   return (await loadWithdrawals()).find((w) => w.id === id) ?? null;
+}
+
+/** A partner's share of one month's profit less their expenses. No auth check: callers must check for the owner. */
+export async function partnerFinal(partner: Partner, month: string): Promise<number> {
+  const period = monthDates(month);
+  const [received, expenses] = await Promise.all([profitReceived({ ...period, preset: "custom", label: month }), loadShareExpenses()]);
+  return shareProfit(received.total.profit, expenses, period.from, period.to)[partner].final;
 }
