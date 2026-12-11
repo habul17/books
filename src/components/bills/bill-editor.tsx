@@ -112,6 +112,7 @@ export function BillEditor({
   const [nonGst, setNonGst] = useState(initial.nonGst ?? false);
   const [notes, setNotes] = useState(initial.notes);
   const firstNet = useRef(new Map<string, number>());
+  const seenRows = useRef(new Set<string>());
   const [discount, setDiscount] = useState(initial.discount ? String(initial.discount) : "");
   const [lines, setLines] = useState(initial.lines);
   const [error, setError] = useState<string | null>(null);
@@ -166,9 +167,12 @@ export function BillEditor({
   const priceSummary = summarizePrices(priced.map((p) => p.change));
 
   // Each row's price when it first appeared (scanned, picked or saved), so lowering it shows as a discount.
+  // A row that arrives without a price has nothing to compare with, so typing one in is not a discount.
   for (const l of lines) {
+    if (seenRows.current.has(l.key)) continue;
+    seenRows.current.add(l.key);
     const net = (num(l.rate) ?? 0) * (1 - (num(l.discountPct) ?? 0) / 100);
-    if (!firstNet.current.has(l.key)) firstNet.current.set(l.key, net);
+    if (net > 0) firstNet.current.set(l.key, net);
   }
   const lowered = Math.round(
     lines.reduce((sum, l) => {
@@ -244,6 +248,7 @@ export function BillEditor({
     // A scanned row without a part would not reach stock or prices.
     const noPart = lines.findIndex((l) => l.productId == null && l.flags?.some((f) => f.kind === "part"));
     if (noPart >= 0) return setError(`Item ${noPart + 1}: pick the part, or remove this row`);
+    if (!isOrder && discount.trim() !== "" && num(discount) == null) return setError("Discount: enter an amount in rupees, like 500");
     const bad = lines.findIndex((l) => num(l.qty) == null || num(l.rate) == null);
     if (bad >= 0) return setError(`Item ${bad + 1}: enter the quantity and rate`);
     const items = lines.map((l) => ({
