@@ -8,14 +8,16 @@ import { WithdrawalForm } from "@/components/profit-share/withdrawal-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PARTNERS } from "@/lib/profit-share/share";
 import { todayInIndia } from "@/server/invoice-writes";
-import { loadShareExpenses } from "@/server/profit-share";
+import { leftToTake, loadShareExpenses } from "@/server/profit-share";
 
 export const metadata: Metadata = { title: "Mark withdrawal" };
 
 async function Form({ searchParams }: { searchParams: PageProps<"/profit-share/withdrawals/new">["searchParams"] }) {
   await connection(); // Today's date must be read per request, not at build time.
   const { partner } = await searchParams;
-  return <WithdrawalForm partner={PARTNERS.find((p) => p === partner)} expenses={await loadShareExpenses()} today={todayInIndia()} />;
+  const today = todayInIndia();
+  const [expenses, left] = await Promise.all([loadShareExpenses(), leftToTake(today)]);
+  return <WithdrawalForm partner={PARTNERS.find((p) => p === partner)} expenses={expenses} today={today} left={left} />;
 }
 
 export default function NewWithdrawalPage({ searchParams }: PageProps<"/profit-share/withdrawals/new">) {

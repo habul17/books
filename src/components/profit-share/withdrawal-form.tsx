@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { saveWithdrawal } from "@/app/(app)/profit-share/actions";
 import { Field, SaveRow, useSaveForm } from "@/components/forms/save-form";
@@ -18,7 +18,10 @@ export function WithdrawalForm({
   partner,
   expenses,
   today,
+  left,
 }: {
+  /** What each partner has left of each recent month's profit, by YYYY-MM. */
+  left: Record<string, Record<Partner, number>>;
   withdrawal?: Withdrawal;
   partner?: Partner;
   expenses: ShareExpense[];
@@ -27,6 +30,13 @@ export function WithdrawalForm({
   const { state, pending, onSubmit, onChange, dirty } = useSaveForm(saveWithdrawal);
   const who = withdrawal?.partner ?? partner;
   const amountRef = useRef<HTMLInputElement>(null);
+  // What the "left to take" line is about: who, which month's profit, and whether it is for an expense.
+  const [pick, setPick] = useState({
+    partner: who,
+    month: withdrawal ? (withdrawal.forMonth ?? withdrawal.date.slice(0, 7)) : today.slice(0, 7),
+    forExpense: withdrawal?.expenseId != null,
+  });
+  const leftNow = pick.partner && !pick.forExpense ? left[pick.month]?.[pick.partner] : undefined;
   // This month and the 11 before it, newest first, plus a saved month older than that.
   const months = Array.from({ length: 12 }, (_, i) => {
     const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
@@ -39,8 +49,14 @@ export function WithdrawalForm({
   const fillAmount = (e: React.FormEvent<HTMLFormElement>) => {
     onChange();
     const field = (e.target as HTMLInputElement).name;
-    if (field !== "expenseId" && field !== "partner") return;
     const form = new FormData(e.currentTarget);
+    const forMonth = String(form.get("forMonth") ?? "");
+    setPick({
+      partner: PARTNERS.find((x) => x === form.get("partner")),
+      month: forMonth || String(form.get("date") ?? today).slice(0, 7),
+      forExpense: Boolean(form.get("expenseId")),
+    });
+    if (field !== "expenseId" && field !== "partner") return;
     const expense = expenses.find((x) => x.id === form.get("expenseId"));
     const p = PARTNERS.find((x) => x === form.get("partner"));
     if (expense && p && expense[p] > 0 && amountRef.current) amountRef.current.value = String(expense[p]);
@@ -118,6 +134,14 @@ export function WithdrawalForm({
           ))}
         </NativeSelect>
       </Field>
+
+      {leftNow != null && (
+        <p className={leftNow > 0 ? "-mt-2 text-sm text-muted-foreground" : "-mt-2 text-sm text-destructive"} aria-live="polite">
+          {leftNow > 0
+            ? `${formatMoney(leftNow)} of ${PARTNER_NAMES[pick.partner!]}'s ${monthName(pick.month)} profit is left to take.`
+            : `Nothing is left of ${PARTNER_NAMES[pick.partner!]}'s ${monthName(pick.month)} profit to take.`}
+        </p>
+      )}
 
       <Field label="How it was taken" htmlFor="w-paid">
         <NativeSelect id="w-paid" name="paidBy" defaultValue={withdrawal?.paidBy ?? "cash"} className="w-full">

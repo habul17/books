@@ -72,3 +72,31 @@ export async function partnerFinal(partner: Partner, month: string): Promise<num
   const [received, expenses] = await Promise.all([profitReceived({ ...period, preset: "custom", label: month }), loadShareExpenses()]);
   return shareProfit(received.total.profit, expenses, period.from, period.to)[partner].final;
 }
+
+/**
+ * What each partner has left to take of each month's profit, this month and the 11 before it,
+ * by YYYY-MM. `exceptId`: the withdrawal being changed, left out so its own amount counts as left. Owner only.
+ */
+export async function leftToTake(today: string, exceptId?: string): Promise<Record<string, Record<Partner, number>>> {
+  await requireOwner();
+  const start = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+  start.setUTCMonth(start.getUTCMonth() - 11);
+  const from = start.toISOString().slice(0, 10);
+  const [received, expenses, all] = await Promise.all([
+    profitReceived({ from, to: today, preset: "custom", label: "" }),
+    loadShareExpenses(),
+    loadWithdrawals(),
+  ]);
+  const others = all.filter((w) => w.id !== exceptId);
+  const out: Record<string, Record<Partner, number>> = {};
+  for (const m of received.months) {
+    const share = shareProfit(m.profit, expenses, m.from, m.to);
+    const { from: mFrom, to: mTo } = monthDates(m.month);
+    const taken = withdrawnIn(others, mFrom, mTo).taken;
+    out[m.month] = {
+      ashi: Math.round((share.ashi.final - taken.ashi) * 100) / 100,
+      dad: Math.round((share.dad.final - taken.dad) * 100) / 100,
+    };
+  }
+  return out;
+}
