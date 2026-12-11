@@ -111,6 +111,7 @@ export function BillEditor({
   const [roundTotal, setRoundTotal] = useState(initial.roundTotal);
   const [nonGst, setNonGst] = useState(initial.nonGst ?? false);
   const [notes, setNotes] = useState(initial.notes);
+  const firstNet = useRef(new Map<string, number>());
   const [discount, setDiscount] = useState(initial.discount ? String(initial.discount) : "");
   const [lines, setLines] = useState(initial.lines);
   const [error, setError] = useState<string | null>(null);
@@ -163,6 +164,19 @@ export function BillEditor({
     };
   });
   const priceSummary = summarizePrices(priced.map((p) => p.change));
+
+  // Each row's price when it first appeared (scanned, picked or saved), so lowering it shows as a discount.
+  for (const l of lines) {
+    const net = (num(l.rate) ?? 0) * (1 - (num(l.discountPct) ?? 0) / 100);
+    if (!firstNet.current.has(l.key)) firstNet.current.set(l.key, net);
+  }
+  const lowered = Math.round(
+    lines.reduce((sum, l) => {
+      const net = (num(l.rate) ?? 0) * (1 - (num(l.discountPct) ?? 0) / 100);
+      const gst = nonGst ? 0 : l.gstRate / 100;
+      return sum + (num(l.qty) ?? 0) * ((firstNet.current.get(l.key) ?? net) - net) * (1 + gst);
+    }, 0) * 100,
+  ) / 100;
 
   const taxType = taxTypeFor(sellerState, vendor?.stateCode || sellerState);
   const { lines: amounts, totals } = calcInvoice(
@@ -220,7 +234,9 @@ export function BillEditor({
       ),
     );
 
-  const totalGap = printedTotal == null ? null : Math.round((totals.grandTotal - printedTotal) * 100) / 100;
+  const gap = printedTotal == null ? null : Math.round((totals.grandTotal - printedTotal) * 100) / 100;
+  // A total below the printed one by about what the lowered prices took off is that discount, not a misread.
+  const totalGap = gap != null && lowered >= 0.01 && Math.abs(gap + lowered) < 1 ? 0 : gap;
 
   const save = () => {
     setError(null);
@@ -522,6 +538,11 @@ export function BillEditor({
               {totals.roundOff !== 0 && <> · round off {formatMoney(totals.roundOff)}</>}
             </span>
           )}
+          {!isOrder && lowered >= 0.01 && (
+            <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              Lowered prices took {formatMoney(lowered)} off the bill
+            </span>
+          )}
           {!isOrder && (num(discount) ?? 0) > 0 && (
             <span className="block text-xs font-medium">
               Less discount {formatMoney(num(discount) ?? 0)} · To pay{" "}
@@ -533,7 +554,9 @@ export function BillEditor({
               className={`block text-xs font-medium ${Math.abs(totalGap) < 0.01 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"}`}
             >
               {Math.abs(totalGap) < 0.01
-                ? `Matches the total printed on the bill (${formatMoney(printedTotal)})`
+                ? gap !== totalGap
+                  ? `The bill's printed total ${formatMoney(printedTotal)}, less your lowered prices`
+                  : `Matches the total printed on the bill (${formatMoney(printedTotal)})`
                 : `The bill's printed total is ${formatMoney(printedTotal)}. This is ${formatMoney(Math.abs(totalGap))} ${totalGap > 0 ? "more" : "less"}. Check the rows.`}
             </span>
           )}
