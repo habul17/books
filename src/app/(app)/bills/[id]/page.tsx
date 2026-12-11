@@ -157,6 +157,12 @@ async function Bill({
         )}
         {b.roundOff !== 0 && <Row label="Round off" value={b.roundOff} />}
         <Row label="Total" value={b.grandTotal} strong />
+        {b.discount > 0 && (
+          <>
+            <Row label="Less: discount" value={-b.discount} />
+            <Row label="To pay" value={Math.round((b.grandTotal - b.discount) * 100) / 100} strong />
+          </>
+        )}
       </dl>
 
       {b.notes && <p className="text-sm whitespace-pre-line text-muted-foreground">Note: {b.notes}</p>}

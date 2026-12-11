@@ -29,6 +29,13 @@ export const billInputSchema = z
     /** The total printed on the supplier's bill, used when it is only their rounding away. */
     printedTotal: z.number().nonnegative().max(1e10).nullable().default(null),
     notes: z.string().trim().max(2000, "Notes can be at most 2000 characters"),
+    /** Off what is owed to the vendor, in rupees; GST and part costs are not changed. */
+    discount: z
+      .number({ error: "Discount is not a number" })
+      .nonnegative("Discount cannot be negative")
+      .max(1e10)
+      .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, "Discount can have at most 2 decimals")
+      .default(0),
     /** The purchase order this bill is for; saving the bill closes it. */
     fromOrderId: z.number().int().positive().nullable().default(null),
     lines: z.array(billLineSchema).min(1, "Add at least one item").max(MAX_BILL_LINES, `A bill can have at most ${MAX_BILL_LINES} items`),

@@ -771,6 +771,8 @@ export const bills = pgTable(
     sgstTotal: money("sgst_total").notNull(),
     igstTotal: money("igst_total").notNull(),
     roundOff: money("round_off").notNull(),
+    /** Taken off what is owed to the vendor only; GST and part costs stay as on the bill. */
+    discount: money("discount").notNull().default(0),
     grandTotal: money("grand_total").notNull(),
     /** Whether this bill's rates became the parts' current purchase prices. */
     updatePrices: boolean("update_prices").notNull().default(true),
@@ -792,6 +794,7 @@ export const bills = pgTable(
     index("bills_vendor_idx").on(t.vendorId),
     index("bills_purchase_order_idx").on(t.purchaseOrderId),
     check("bills_grand_total_check", sql`${t.grandTotal} >= 0`),
+    check("bills_discount_check", sql`${t.discount} >= 0 AND ${t.discount} <= ${t.grandTotal}`),
     check(
       "bills_non_gst_check",
       sql`NOT ${t.nonGst} OR (${t.cgstTotal} = 0 AND ${t.sgstTotal} = 0 AND ${t.igstTotal} = 0)`,

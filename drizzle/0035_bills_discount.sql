@@ -1,0 +1,2 @@
+ALTER TABLE "bills" ADD COLUMN "discount" numeric(12, 2) DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "bills" ADD CONSTRAINT "bills_discount_check" CHECK ("bills"."discount" >= 0 AND "bills"."discount" <= "bills"."grand_total");

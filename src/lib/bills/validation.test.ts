@@ -14,6 +14,13 @@ const ok = {
 };
 
 describe("parseBillInput", () => {
+  it("reads the bill discount, defaulting to none", () => {
+    expect(parseBillInput(ok).value?.discount).toBe(0);
+    expect(parseBillInput({ ...ok, discount: 1000 }).value?.discount).toBe(1000);
+    expect(parseBillInput({ ...ok, discount: -1 }).error).toBe("Discount cannot be negative");
+    expect(parseBillInput({ ...ok, discount: 10.005 }).error).toBe("Discount can have at most 2 decimals");
+  });
+
   it("keeps the non-GST choice, off unless ticked", () => {
     expect(parseBillInput(ok).value?.nonGst).toBe(false);
     expect(parseBillInput({ ...ok, nonGst: true }).value?.nonGst).toBe(true);

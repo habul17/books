@@ -58,6 +58,7 @@ async function loadBill(db: Db, id: number, lock = false) {
       notes: bills.notes,
       roundOff: bills.roundOff,
       grandTotal: bills.grandTotal,
+      discount: bills.discount,
     })
     .from(bills)
     .where(eq(bills.id, id));
@@ -218,6 +219,8 @@ export async function applyBillCopy(billId: number, accepted: AcceptedChange[], 
       // A round off over 50 paise means the supplier's printed total was used; it no longer applies.
       printedTotal: null,
       notes,
+      // The vendor's discount carries over; saving checks it still fits the new total.
+      discount: bill.discount,
       fromOrderId: null,
       lines: lines.map((l) => ({
         productId: l.productId,

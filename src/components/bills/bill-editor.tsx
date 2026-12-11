@@ -57,6 +57,8 @@ export interface BillDraft {
   /** The vendor charged no GST: every line counts at 0%. */
   nonGst?: boolean;
   notes: string;
+  /** Rupees off what is owed to the vendor (bills only). */
+  discount?: number;
   lines: BillLineDraft[];
 }
 
@@ -109,6 +111,7 @@ export function BillEditor({
   const [roundTotal, setRoundTotal] = useState(initial.roundTotal);
   const [nonGst, setNonGst] = useState(initial.nonGst ?? false);
   const [notes, setNotes] = useState(initial.notes);
+  const [discount, setDiscount] = useState(initial.discount ? String(initial.discount) : "");
   const [lines, setLines] = useState(initial.lines);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
@@ -257,6 +260,7 @@ export function BillEditor({
             printedTotal,
             fromOrderId: initial.fromOrderId,
             notes,
+            discount: num(discount) ?? 0,
             lines: items,
             scanDocumentId,
           });
@@ -478,6 +482,24 @@ export function BillEditor({
         </>
       )}
 
+      {!isOrder && (
+        <Field
+          label="Discount (₹, optional)"
+          htmlFor="b-discount"
+          hint="Taken off what you owe this vendor. The GST and the parts' cost stay as on the bill."
+        >
+          <Input
+            id="b-discount"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="0.00"
+            value={discount}
+            onChange={(e) => setDiscount(e.target.value)}
+            className="tabular-nums sm:max-w-48"
+          />
+        </Field>
+      )}
+
       <Field label="Notes (optional)" htmlFor="b-notes">
         <Textarea id="b-notes" maxLength={2000} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
@@ -498,6 +520,12 @@ export function BillEditor({
               Taxable {formatMoney(totals.taxableTotal)} + GST{" "}
               {formatMoney(totals.cgstTotal + totals.sgstTotal + totals.igstTotal)}
               {totals.roundOff !== 0 && <> · round off {formatMoney(totals.roundOff)}</>}
+            </span>
+          )}
+          {!isOrder && (num(discount) ?? 0) > 0 && (
+            <span className="block text-xs font-medium">
+              Less discount {formatMoney(num(discount) ?? 0)} · To pay{" "}
+              {formatMoney(Math.round((totals.grandTotal - (num(discount) ?? 0)) * 100) / 100)}
             </span>
           )}
           {totalGap != null && lines.length > 0 && (

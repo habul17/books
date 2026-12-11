@@ -91,8 +91,10 @@ async function prepare(tx: Tx, input: BillInput, existing: ExistingBill | null) 
     round: input.roundTotal,
     printedTotal: input.printedTotal,
   });
+  if (input.discount > totals.grandTotal) throw new BillInputError("The discount cannot be more than the bill total.");
   const header = {
     vendorId: vendor.id,
+    discount: input.discount,
     billNo: input.billNo,
     date: input.date,
     dueDate: input.dueDate,

@@ -148,6 +148,7 @@ export async function EditBillForm({ id }: { id: number }) {
         // A total with paise means the bill was saved without rounding.
         roundTotal: Number.isInteger(Math.round(bill.grandTotal * 100) / 100),
         notes: bill.notes ?? "",
+        discount: bill.discount,
         lines: bill.lines.map((l) => editorLine(l, "e")),
       }}
       sellerState={options.sellerState}

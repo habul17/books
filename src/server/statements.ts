@@ -162,7 +162,7 @@ const customerBalanceAt = (asOf: string) => sql<number>`(${col(customers.opening
 
 /** What we owed a vendor on a date: opening balance and bills, less payments and goods sent back. */
 const vendorBalanceAt = (asOf: string) => sql<number>`(${col(vendors.openingBalance)} + coalesce((
-  SELECT sum(${col(bills.grandTotal)}) FROM ${bills}
+  SELECT sum(${col(bills.grandTotal)} - ${col(bills.discount)}) FROM ${bills}
   WHERE ${col(bills.vendorId)} = ${col(vendors.id)} AND ${col(bills.status)} = 'final'
     AND ${col(bills.date)} <= ${asOf}
 ), 0) - coalesce((

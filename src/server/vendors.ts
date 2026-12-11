@@ -19,7 +19,7 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
  * Opening balance plus active bills, minus active payments made to them and goods sent back.
  */
 export const vendorBalance = sql<number>`(${col(vendors.openingBalance)} + coalesce((
-  SELECT sum(${col(bills.grandTotal)}) FROM ${bills}
+  SELECT sum(${col(bills.grandTotal)} - ${col(bills.discount)}) FROM ${bills}
   WHERE ${col(bills.vendorId)} = ${col(vendors.id)} AND ${col(bills.status)} = 'final'
 ), 0) - coalesce((
   SELECT sum(${col(vendorPayments.amount)}) FROM ${vendorPayments}

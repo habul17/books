@@ -102,10 +102,11 @@ async function payablesDue(today: string) {
     .select({
       vendorId: bills.vendorId,
       dueDate: bills.dueDate,
-      grandTotal: bills.grandTotal,
-      newer: sql<number>`(sum(${bills.grandTotal}) OVER (
+      // What is owed on each bill: its total less any discount.
+      grandTotal: sql<number>`${bills.grandTotal} - ${bills.discount}`.as("owed"),
+      newer: sql<number>`(sum(${bills.grandTotal} - ${bills.discount}) OVER (
         PARTITION BY ${bills.vendorId} ORDER BY ${bills.date} DESC, ${bills.id} DESC
-      ) - ${bills.grandTotal})`.as("newer"),
+      ) - (${bills.grandTotal} - ${bills.discount}))`.as("newer"),
     })
     .from(bills)
     .where(eq(bills.status, "final"))
