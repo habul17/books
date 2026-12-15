@@ -23,7 +23,7 @@ async function readSlip(file: BillFile, direction: "in" | "out"): Promise<SlipDr
   const parsed = scannedSlipSchema.safeParse(await readDocument(file, SLIP_TASK));
   if (!parsed.success) throw new BillScanError("The payment slip could not be read. Try a clearer screenshot.");
   const table = direction === "in" ? customers : vendors;
-  const parties = await getDb()
+  const parties = await (await getDb())
     .select({ id: table.id, name: table.name, mobile: table.mobile })
     .from(table)
     .where(eq(table.active, true));
@@ -34,7 +34,7 @@ async function readSlip(file: BillFile, direction: "in" | "out"): Promise<SlipDr
 async function alreadySaved(direction: "in" | "out", reference: string | null): Promise<string | null> {
   if (!reference || reference.length < 6) return null;
   const t = direction === "in" ? payments : vendorPayments;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({ id: t.id })
     .from(t)
     .where(and(eq(t.status, "final"), eq(sql`lower(${t.reference})`, reference.toLowerCase())))

@@ -28,7 +28,7 @@ export async function stockMovement(days: MovementPeriod) {
   const today = todayInIndia();
   const from = shift(today, -(days - 1));
   const before = shift(from, -days);
-  const db = getDb();
+  const db = await getDb();
   const recent = sql`${invoices.date} >= ${from}`;
   const returnRecent = sql`${creditNotes.date} >= ${from}`;
 

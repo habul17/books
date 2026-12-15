@@ -5,8 +5,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { getMainDb } from "@/db";
+import { memberships, users } from "@/db/schema";
 import { dummyHash, PASSWORD_MAX, verifyPassword } from "@/lib/auth/password";
 import { safeNextPath } from "@/lib/auth/session-token";
 import { endSession, startSession } from "@/server/auth";
@@ -34,7 +34,7 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   const { username, password } = parsed.data;
 
   try {
-    const db = getDb();
+    const db = getMainDb();
     const [user] = await db
       .select({ id: users.id, passwordHash: users.passwordHash, active: users.active, lockedUntil: users.lockedUntil })
       .from(users)
@@ -63,6 +63,10 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
         .where(eq(users.id, user.id));
       return { error: WRONG };
     }
+
+    // The password was right, so it is safe to say why they cannot get in.
+    const access = await db.select({ orgId: memberships.orgId }).from(memberships).where(eq(memberships.userId, user.id)).limit(1);
+    if (access.length === 0) return { error: "You do not have access to any business yet. Ask the owner." };
 
     await db
       .update(users)

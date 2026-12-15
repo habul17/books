@@ -51,7 +51,7 @@ const shift = (date: string, by: number) => new Date(Date.parse(date) + by * 86_
 
 /** Everything the app records as money through the bank between two dates. */
 async function bankRecords(from: string, to: string): Promise<BankRecord[]> {
-  const db = getDb();
+  const db = await getDb();
   const [sales, received, paid, spent, entries] = await db.batch([
     db
       .select({ id: invoices.id, no: invoices.number, date: invoices.date, amount: invoices.grandTotal, who: invoices.customerName })
@@ -122,7 +122,7 @@ export async function checkStatementLines(lines: StatementLine[]): Promise<{ che
   await requireOwner();
   if (!lines.length) return { checks: [], inApp: 0, missingIn: 0, missingOut: 0 };
   const dates = lines.map((l) => l.date).sort();
-  const db = getDb();
+  const db = await getDb();
   const [records, people, suppliers] = await Promise.all([
     bankRecords(shift(dates[0], -MATCH_DAYS), shift(dates.at(-1)!, MATCH_DAYS)),
     db.select({ id: customers.id, name: customers.name, mobile: customers.mobile }).from(customers).where(eq(customers.active, true)),

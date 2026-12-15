@@ -253,6 +253,13 @@
       "when": 1796968001297,
       "tag": "0035_bills_discount",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797325282057,
+      "tag": "0036_organizations",
+      "breakpoints": true
     }
   ]
 }

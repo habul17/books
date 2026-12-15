@@ -40,7 +40,7 @@ export async function searchBills(filters: BillFilters, limit = BILL_LIMIT) {
     conditions.push(or(ilike(bills.billNo, like), ilike(vendors.name, like), ilike(vendors.mobile, like)));
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db
       .select({
@@ -78,7 +78,7 @@ export async function getBill(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines] = await db.batch([
     db
       .select({
@@ -109,7 +109,7 @@ export type BillDetail = NonNullable<Awaited<ReturnType<typeof getBill>>>;
 /** Parts matching the search, with their latest purchase price as the suggested rate. */
 export async function pickBillItems(query: string) {
   await requireUser();
-  const db = getDb();
+  const db = await getDb();
   const business = await loadBusiness(db);
   const { where, rank } = productSearch(query);
   const rows = await db
@@ -135,7 +135,7 @@ export async function pickBillItems(query: string) {
 export async function pickBillItemsById(ids: number[]) {
   await requireUser();
   if (!ids.length) return [];
-  const db = getDb();
+  const db = await getDb();
   const business = await loadBusiness(db);
   const rows = await db
     .select({
@@ -165,7 +165,7 @@ export async function lastBillPrices(productIds: number[], exceptBillId: number 
   const ids = [...new Set(productIds)].slice(0, PRICE_CHECK_MAX);
   const out: Record<number, LastBillPrice | null> = Object.fromEntries(ids.map((id) => [id, null]));
   if (!ids.length) return out;
-  const rows = await getDb()
+  const rows = await (await getDb())
     .selectDistinctOn([billLines.productId], {
       productId: billLines.productId,
       rate: billLines.rate,
@@ -206,7 +206,7 @@ export const PRICE_HISTORY_MAX = 100;
  */
 export async function billPriceHistory(productId: number, exceptBillId: number | null): Promise<BillPriceHistoryRow[]> {
   await requireUser();
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({
       billId: bills.id,
       rate: billLines.rate,
@@ -234,6 +234,6 @@ export async function billPriceHistory(productId: number, exceptBillId: number |
 export async function getBillEditorOptions() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const business = await loadBusiness(getDb());
+  const business = await loadBusiness((await getDb()));
   return { sellerState: business.stateCode || null, defaultGstRate: business.defaultGstRate, scanReady: billScanReady() };
 }

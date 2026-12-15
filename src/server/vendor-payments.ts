@@ -42,7 +42,7 @@ export async function searchVendorPayments(filters: VendorPaymentFilters, limit 
     );
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db
       .select({
@@ -80,7 +80,7 @@ export async function getVendorPayment(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       id: vendorPayments.id,
       number: vendorPayments.number,

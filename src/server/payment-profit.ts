@@ -6,7 +6,7 @@ import type { getDb } from "@/db";
 import { creditNotes, customers, invoiceLines, invoices, payments } from "@/db/schema";
 import { paymentProfits, type PaymentProfit } from "@/lib/payments/profit";
 
-type Db = ReturnType<typeof getDb>;
+type Db = Awaited<ReturnType<typeof getDb>>;
 
 export interface PaymentSettled extends PaymentProfit {
   /** The invoices this payment settled, oldest first. */

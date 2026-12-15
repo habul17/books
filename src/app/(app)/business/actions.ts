@@ -28,14 +28,14 @@ export async function saveBusinessSection(section: string, _prev: ActionState, f
   try {
     const listId = parsed.value.defaultPriceListId;
     if (listId != null) {
-      const [list] = await getDb()
+      const [list] = await (await getDb())
         .select({ id: priceLists.id })
         .from(priceLists)
         .where(and(eq(priceLists.id, listId), isNull(priceLists.deletedAt)));
       if (!list) return { error: "Price list not found. Please choose again." };
     }
     const part = JSON.stringify(parsed.value);
-    await getDb()
+    await (await getDb())
       .insert(settings)
       .values({ key: "business", value: { ...DEFAULT_BUSINESS, ...parsed.value } })
       .onConflictDoUpdate({

@@ -54,7 +54,7 @@ export async function scanOrder(
   const warnings = [...order.doubts];
   if (!order.lines.length) warnings.push("No items were found on the order.");
 
-  const db = getDb();
+  const db = await getDb();
   const [byKey, people, business] = await Promise.all([
     partKeys(),
     order.customerName || order.customerPhone

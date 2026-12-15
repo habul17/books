@@ -4,13 +4,15 @@ import { Suspense } from "react";
 import { BackTitle, OwnerOnly } from "@/components/users/user-bits";
 import { NewUserForm } from "@/components/users/user-forms";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isOwner, requireUser } from "@/server/auth";
+import { requireUser } from "@/server/auth";
+import { loadBusinesses } from "@/server/businesses";
 
 export const metadata: Metadata = { title: "Add user" };
 
 async function Body() {
   const me = await requireUser();
-  return isOwner(me) ? <NewUserForm /> : <OwnerOnly what="add users" />;
+  if (!me.isAdmin) return <OwnerOnly what="add users" />;
+  return <NewUserForm businesses={await loadBusinesses()} />;
 }
 
 export default function NewUserPage() {

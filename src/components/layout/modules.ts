@@ -81,6 +81,7 @@ export const EXPENSES: AppModule = { label: "Expenses", icon: WalletIcon, href: 
 export const DOCUMENTS: AppModule = { label: "Documents", icon: FolderIcon, href: "/documents" };
 export const REPORTS: AppModule = { label: "Reports", icon: ChartColumnIcon, href: "/reports" };
 export const USERS: AppModule = { label: "Users", icon: UserCogIcon, href: "/users", ownerOnly: true };
+export const BUSINESSES: AppModule = { label: "Businesses", icon: Building2Icon, href: "/businesses", ownerOnly: true };
 export const BACKUPS: AppModule = { label: "Backups", icon: DatabaseBackupIcon, href: "/backup", ownerOnly: true };
 export const ACCOUNT: AppModule = { label: "My account", icon: KeyRoundIcon, href: "/account" };
 export const BUSINESS: AppModule = { label: "Business details", icon: Building2Icon, href: "/business", ownerOnly: true };
@@ -124,6 +125,7 @@ export const MODULE_GROUPS: ModuleGroup[] = [
       BUSINESS,
       SETTINGS,
       USERS,
+      BUSINESSES,
       BACKUPS,
       ACCOUNT,
     ],

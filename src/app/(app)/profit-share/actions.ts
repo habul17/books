@@ -39,7 +39,7 @@ export async function saveShareExpense(_prev: ActionState, formData: FormData): 
     if (id != null) {
       const item = JSON.stringify({ id, ...parsed.value });
       // One statement that swaps only this expense, so a change made at the same time elsewhere is kept.
-      const changed = await getDb()
+      const changed = await (await getDb())
         .update(settings)
         .set({
           value: sql`(select coalesce(jsonb_agg(case when e->>'id' = ${id} then ${item}::jsonb else e end order by i), '[]'::jsonb)
@@ -52,7 +52,7 @@ export async function saveShareExpense(_prev: ActionState, formData: FormData): 
     } else {
       const newId = randomUUID();
       const item = JSON.stringify([{ id: newId, ...parsed.value }]);
-      const [row] = await getDb()
+      const [row] = await (await getDb())
         .insert(settings)
         .values({ key: SHARE_EXPENSES_KEY, value: sql`${item}::jsonb` })
         .onConflictDoUpdate({
@@ -83,7 +83,7 @@ export async function deleteShareExpense(id: string): Promise<ActionState> {
   if (!isOwner(user)) return { error: OWNER_ONLY };
   if (typeof id !== "string" || !ID.test(id)) return { error: "Expense not found." };
   try {
-    await getDb()
+    await (await getDb())
       .update(settings)
       .set({
         value: sql`(select coalesce(jsonb_agg(e order by i), '[]'::jsonb)

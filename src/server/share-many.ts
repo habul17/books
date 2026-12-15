@@ -17,7 +17,7 @@ export const SHARE_MANY_LIMIT = 500;
 export async function invoicesToShare(period: Period) {
   await connection();
   await requireUser();
-  return getDb()
+  return (await getDb())
     .select({
       id: invoices.id,
       number: invoices.number,
@@ -36,13 +36,13 @@ export async function invoicesToShare(period: Period) {
 export async function billsToShare(period: Period) {
   await connection();
   const user = await requireUser();
-  const files = getDb()
+  const files = (await getDb())
     .select({ billId: documents.billId, count: sql<number>`count(*)`.mapWith(Number).as("count") })
     .from(documents)
     .where(and(eq(documents.scanPending, false), visibleTo(user)))
     .groupBy(documents.billId)
     .as("files");
-  return getDb()
+  return (await getDb())
     .select({
       id: bills.id,
       number: bills.billNo,

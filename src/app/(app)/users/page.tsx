@@ -62,6 +62,16 @@ async function Users() {
               </span>
               <span className="col-span-2 text-[0.8125rem] leading-snug break-words text-muted-foreground">
                 <span className="font-mono">{u.username}</span> · last signed in <span className="whitespace-nowrap">{formatDateTime(u.lastLoginAt)}</span>
+                {data.businesses.length > 1 && (
+                  <span className="block">
+                    {data.businesses
+                      .flatMap((b) => {
+                        const a = u.access.find((x) => x.orgId === b.id);
+                        return a ? [`${b.name}: ${ROLE_LABELS[a.role]}`] : [];
+                      })
+                      .join(" · ") || "No business"}
+                  </span>
+                )}
               </span>
             </Link>
           </li>

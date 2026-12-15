@@ -32,7 +32,7 @@ export async function scanContact(file: BillFile, kind: "customer" | "vendor"): 
   if (draft.mobile && /^\d{10}$/.test(draft.mobile)) same.push(sql`right(regexp_replace(${t.mobile}, '\\D', '', 'g'), 10) = ${draft.mobile}`);
   if (draft.name) same.push(eq(sql`lower(${t.name})`, draft.name.toLowerCase()));
   if (same.length) {
-    const found = await getDb().select({ name: t.name }).from(t).where(or(...same)).limit(3);
+    const found = await (await getDb()).select({ name: t.name }).from(t).where(or(...same)).limit(3);
     if (found.length) {
       draft.warnings.unshift(`Already saved as ${found.map((f) => `"${f.name}"`).join(", ")}. Check before adding them again.`);
     }

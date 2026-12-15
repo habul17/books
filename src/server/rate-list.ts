@@ -37,7 +37,7 @@ export async function scanRateList(file: BillFile): Promise<RateReview> {
   const parsed = scannedRateListSchema.safeParse(await readDocument(file, RATE_LIST_TASK));
   if (!parsed.success) throw new BillScanError("The rate list could not be read. Try a clearer photo or the PDF.");
   if (!parsed.data.lines.length) throw new BillScanError("No parts were found on this rate list.");
-  const db = getDb();
+  const db = await getDb();
   const [business, parts] = await Promise.all([
     loadBusiness(db),
     db

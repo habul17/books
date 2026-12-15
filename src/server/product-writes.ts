@@ -138,7 +138,7 @@ export async function updateProduct(id: number, input: ProductInput): Promise<bo
 
 /** Sets or clears a product's minimum stock. Returns false if the product does not exist. */
 export async function setMinStock(productId: number, minStock: number | null): Promise<boolean> {
-  const rows = await getDb()
+  const rows = await (await getDb())
     .update(products)
     .set({ minStock })
     .where(eq(products.id, productId))

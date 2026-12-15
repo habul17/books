@@ -58,7 +58,7 @@ const returnInPeriod = (p: Period) => and(eq(creditNotes.status, "final"), betwe
 /** Sales and returns for the period, money received, and a day-by-day breakdown. */
 export async function salesSummary(period: Period) {
   await requireOwner();
-  const db = getDb();
+  const db = await getDb();
   const gst = sql`${invoices.cgstTotal} + ${invoices.sgstTotal} + ${invoices.igstTotal}`;
   const cnGst = sql`${creditNotes.cgstTotal} + ${creditNotes.sgstTotal} + ${creditNotes.igstTotal}`;
   const [salesRows, returnRows, receivedRows, salesDays, returnDays] = await db.batch([
@@ -122,7 +122,7 @@ export async function salesSummary(period: Period) {
 /** Sales per customer for the period, less their returns. Walk-in sales are one row. */
 export async function salesByCustomer(period: Period) {
   await requireOwner();
-  const db = getDb();
+  const db = await getDb();
   const [sold, returned] = await db.batch([
     db
       .select({
@@ -181,7 +181,7 @@ export const ITEM_REPORT_LIMIT = 300;
  */
 export async function salesByItem(period: Period, limit = ITEM_REPORT_LIMIT) {
   await requireOwner();
-  const db = getDb();
+  const db = await getDb();
   const [sold, returned] = await db.batch([
     db
       .select({
@@ -257,7 +257,7 @@ export async function salesByItem(period: Period, limit = ITEM_REPORT_LIMIT) {
 export async function expensesByCategory(period: Period) {
   await requireOwner();
   const net = sql`${expenses.amount} - ${expenses.cgst} - ${expenses.sgst} - ${expenses.igst}`;
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({
       category: sql<string>`min(${expenses.category})`,
       count: rowCount(),
@@ -282,7 +282,7 @@ export async function expensesByCategory(period: Period) {
  */
 export async function profitAndLoss(period: Period) {
   await requireOwner();
-  const db = getDb();
+  const db = await getDb();
   const [items, spent, incomeRows, adjRows] = await Promise.all([
     salesByItem(period),
     expensesByCategory(period),
@@ -339,7 +339,7 @@ export async function profitAndLoss(period: Period) {
 /** Output GST (sales less returns) against input GST (purchase bills) for the period. */
 export async function gstSummary(period: Period) {
   await requireOwner();
-  const db = getDb();
+  const db = await getDb();
   // Non-GST invoices, and returns against them, are kept out of the GST figures and shown on their own.
   const gstSale = (p: Period) => and(invoiceInPeriod(p), eq(invoices.nonGst, false));
   const gstReturn = (p: Period, nonGst = false) => and(returnInPeriod(p), eq(invoices.nonGst, nonGst));
@@ -492,7 +492,7 @@ export async function gstSummary(period: Period) {
 export async function customerBalances() {
   await connection(); // Always read live data; never prerender at build time.
   await requireOwner();
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({
       id: customers.id,
       name: customers.name,
@@ -515,7 +515,7 @@ export async function customerBalances() {
 export async function vendorBalances() {
   await connection(); // Always read live data; never prerender at build time.
   await requireOwner();
-  const db = getDb();
+  const db = await getDb();
   const lastPaid = sql<string | null>`(
     SELECT max(${col(vendorPayments.date)}) FROM ${vendorPayments}
     WHERE ${col(vendorPayments.vendorId)} = ${col(vendors.id)} AND ${col(vendorPayments.status)} = 'final'
@@ -564,7 +564,7 @@ export async function lowStock(limit = LOW_STOCK_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   const { defaultMinStock } = await loadBusiness();
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({
       id: products.id,
       partNo: products.partNo,
@@ -620,7 +620,7 @@ export function slowStockWhere(today: string) {
 export async function slowStock(limit = SLOW_STOCK_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireOwner();
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({
       id: products.id,
       partNo: products.partNo,

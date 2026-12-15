@@ -58,7 +58,7 @@ const figures = (s: Sums): ReceivedFigures => ({
  * In total, and for each month of the period. No auth check: callers must check for the owner.
  */
 export async function profitReceived(p: Period): Promise<{ total: ReceivedFigures; months: MonthReceived[] }> {
-  const db = getDb();
+  const db = await getDb();
   const inPeriod = (date: typeof invoices.date | typeof creditNotes.date | typeof payments.date) =>
     between(date, p.from, p.to);
   const [cashSales, cashRefunds, paid] = await db.batch([

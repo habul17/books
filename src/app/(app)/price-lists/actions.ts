@@ -35,7 +35,7 @@ const FAILED = "Could not save. Please try again.";
 
 async function folderExists(id: number | null) {
   if (id == null) return true;
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ id: priceListFolders.id })
     .from(priceListFolders)
     .where(eq(priceListFolders.id, id));
@@ -43,7 +43,7 @@ async function folderExists(id: number | null) {
 }
 
 async function listExists(id: number) {
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ id: priceLists.id })
     .from(priceLists)
     .where(and(eq(priceLists.id, id), isNull(priceLists.deletedAt)));
@@ -65,7 +65,7 @@ export async function createFolder(parentId: number | null): Promise<ActionState
 
   let id: number;
   try {
-    const [row] = await getDb()
+    const [row] = await (await getDb())
       .insert(priceListFolders)
       .values({ name: "New folder", parentId })
       .returning({ id: priceListFolders.id });
@@ -86,7 +86,7 @@ export async function updateFolder(id: number, _prev: ActionState, formData: For
   const { name, parentId } = parsed.data;
 
   try {
-    const db = getDb();
+    const db = await getDb();
     const folders = await db
       .select({ id: priceListFolders.id, parentId: priceListFolders.parentId })
       .from(priceListFolders);
@@ -110,7 +110,7 @@ export async function updateFolder(id: number, _prev: ActionState, formData: For
 export async function deleteFolder(id: number): Promise<ActionState> {
   if (!(await signedInAsOwner())) return { error: OWNER_ONLY };
   if (!idSchema.safeParse(id).success) return { error: "Invalid folder" };
-  const db = getDb();
+  const db = await getDb();
 
   try {
     const [[sub], [lists]] = await db.batch([
@@ -152,7 +152,7 @@ export async function createPriceList(folderId: number | null): Promise<ActionSt
 
   let id: number;
   try {
-    const [row] = await getDb()
+    const [row] = await (await getDb())
       .insert(priceLists)
       .values({ name: "New price list", folderId, base: "purchase", adjustType: "markup", adjustPct: 0 })
       .returning({ id: priceLists.id });
@@ -173,7 +173,7 @@ export async function updatePriceList(id: number, _prev: ActionState, formData: 
 
   try {
     if (!(await folderExists(parsed.data.folderId))) return { error: "Folder not found" };
-    const updated = await getDb()
+    const updated = await (await getDb())
       .update(priceLists)
       .set(parsed.data)
       .where(and(eq(priceLists.id, id), isNull(priceLists.deletedAt)))
@@ -198,7 +198,7 @@ export async function deletePriceList(id: number): Promise<ActionState> {
   if (!(await signedInAsOwner())) return { error: OWNER_ONLY };
   if (!idSchema.safeParse(id).success) return { error: "Invalid price list" };
   try {
-    const db = getDb();
+    const db = await getDb();
     const [[{ people }], someCustomers, [{ groups }], someGroups] = await db.batch([
       db.select({ people: count() }).from(customers).where(eq(customers.priceListId, id)),
       db.select({ name: customers.name }).from(customers).where(eq(customers.priceListId, id)).orderBy(customers.name).limit(3),
@@ -239,7 +239,7 @@ export async function setManualPrice(listId: number, productId: number, value: s
   const parsed = manualPriceSchema.safeParse(value);
   if (!parsed.success) return { error: firstError(parsed.error) };
   const price = parsed.data;
-  const db = getDb();
+  const db = await getDb();
 
   try {
     if (!(await listExists(listId))) return { error: "Price list not found" };

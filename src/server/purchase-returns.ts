@@ -38,7 +38,7 @@ export async function searchPurchaseReturns(filters: PurchaseReturnFilters, limi
     );
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db
       .select({
@@ -74,7 +74,7 @@ export async function getPurchaseReturn(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines] = await db.batch([
     db
       .select({

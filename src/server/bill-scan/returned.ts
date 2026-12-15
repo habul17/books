@@ -107,7 +107,7 @@ export async function scanPurchaseReturn(file: BillFile): Promise<PurchaseReturn
 
   let vendor: PickedVendor | null = null;
   if (slip.customerName || slip.customerPhone) {
-    const people = await getDb()
+    const people = await (await getDb())
       .select({ id: vendors.id, name: vendors.name, mobile: vendors.mobile })
       .from(vendors)
       .where(eq(vendors.active, true));

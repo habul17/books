@@ -37,7 +37,7 @@ export async function searchExpenses(filters: ExpenseFilters, limit = EXPENSE_LI
     );
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db
       .select({
@@ -72,7 +72,7 @@ export async function getExpense(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       id: expenses.id,
       number: expenses.number,
@@ -105,7 +105,7 @@ export type ExpenseDetail = NonNullable<Awaited<ReturnType<typeof getExpense>>>;
 /** Categories used before, most used first, merged after the suggested ones in the form. */
 export async function usedExpenseCategories() {
   await requireUser();
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ category: sql<string>`min(${expenses.category})` })
     .from(expenses)
     .groupBy(sql`lower(${expenses.category})`)

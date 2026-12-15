@@ -73,7 +73,7 @@ function lastMonths(today: string, n: number): string[] {
 
 /** Sales, purchases and expenses (all with GST) for a period. */
 async function monthFigures(p: Period) {
-  const db = getDb();
+  const db = await getDb();
   const rows = await db.batch([
     db
       .select({ value: sum(sql`${invoices.grandTotal}`) })
@@ -97,7 +97,7 @@ async function monthFigures(p: Period) {
  * the oldest bills first and the newest ones are the unpaid ones (as for customers).
  */
 async function payablesDue(today: string) {
-  const db = getDb();
+  const db = await getDb();
   const ranked = db
     .select({
       vendorId: bills.vendorId,
@@ -127,7 +127,7 @@ async function payablesDue(today: string) {
 
 /** Stock and open orders. Staff see the counts; values are only shown to the owner. */
 async function stockAndOrders(today: string) {
-  const db = getDb();
+  const db = await getDb();
   const { defaultMinStock } = await loadBusiness();
   const [stock, low, slow, orders, pos] = await db.batch([
     db
@@ -175,7 +175,7 @@ async function stockAndOrders(today: string) {
 
 /** Today's sales and money received, and sales and purchases for each of `months`. */
 async function salesFigures(today: string, months: string[]) {
-  const db = getDb();
+  const db = await getDb();
   const since = `${months[0]}-01`;
   const month = (date: typeof invoices.date | typeof bills.date) => sql<string>`to_char(${date}, 'YYYY-MM')`;
   const [todaySales, todayReceived, monthlySales, monthlyBought] = await db.batch([
@@ -224,7 +224,7 @@ async function salesFigures(today: string, months: string[]) {
 /** Photo ids of these parts, by part id. */
 async function partPhotos(ids: number[]) {
   if (!ids.length) return new Map<number, string>();
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ id: products.id, photo: products.photo })
     .from(products)
     .where(and(inArray(products.id, ids), isNotNull(products.photo)));

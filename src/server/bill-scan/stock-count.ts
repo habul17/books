@@ -60,7 +60,7 @@ export async function scanCount(file: BillFile): Promise<CountScanResult> {
 
   const ids = [...counts.keys()];
   const items = ids.length
-    ? await getDb()
+    ? await (await getDb())
         .select({ id: products.id, partNo: products.partNo, description: products.description, unit: products.unit, stockQty: products.stockQty })
         .from(products)
         .where(inArray(products.id, ids))

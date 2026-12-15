@@ -6,7 +6,7 @@ import type { getDb } from "@/db";
 import { creditNotes, customers, invoices, payments } from "@/db/schema";
 import { settleOldestFirst, type BillPayment, type PayStatus } from "@/lib/invoices/pay-status";
 
-type Db = ReturnType<typeof getDb>;
+type Db = Awaited<ReturnType<typeof getDb>>;
 
 const todayInIndia = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 

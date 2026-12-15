@@ -9,26 +9,62 @@ import { Input } from "@/components/ui/input";
 import { InfoTip } from "@/components/ui/info-tip";
 import { PasswordInput } from "@/components/ui/password-input";
 import { PASSWORD_MIN } from "@/lib/auth/password";
-import { ROLE_LABELS, ROLES, type Role } from "@/lib/auth/user-validation";
+import { accessField, ROLE_LABELS, ROLES, type Role } from "@/lib/auth/user-validation";
 
 const ROLE_HINTS: Record<Role, string> = {
   owner: "Everything, including users, backups and business settings.",
   staff: "Day-to-day work: invoices, payments, stock, bills and reports.",
 };
 
-function RoleChoice({ value, disabled }: { value?: Role; disabled?: boolean }) {
+export interface BusinessOption {
+  id: number;
+  name: string;
+  dbName: string | null;
+}
+
+/** One choice per business: no access, staff or owner. */
+function AccessChoice({
+  businesses,
+  access = [],
+  lockMain,
+}: {
+  businesses: BusinessOption[];
+  access?: { orgId: number; role: Role }[];
+  /** Your own owner role in the main business cannot be changed. */
+  lockMain?: boolean;
+}) {
+  const single = businesses.length === 1;
   return (
-    <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="mb-2 text-sm font-medium">Role</legend>
-      {ROLES.map((r) => (
-        <label key={r} className="flex items-start gap-2 text-sm">
-          <input type="radio" name="role" value={r} defaultChecked={(value ?? "staff") === r} className="mt-0.5" />
-          <span>
-            <span className="font-medium">{ROLE_LABELS[r]}</span>{" "}
-            <InfoTip label={`About ${ROLE_LABELS[r]}`}>{ROLE_HINTS[r]}</InfoTip>
-          </span>
-        </label>
-      ))}
+    <fieldset className="flex flex-col gap-3">
+      <legend className="mb-2 flex items-center gap-1 text-sm font-medium">
+        {single ? "Role" : "Access to each business"}
+        <InfoTip label="About roles">
+          {ROLE_LABELS.owner}: {ROLE_HINTS.owner} {ROLE_LABELS.staff}: {ROLE_HINTS.staff}
+        </InfoTip>
+      </legend>
+      {businesses.map((b) => {
+        const current = access.find((a) => a.orgId === b.id)?.role ?? (single ? "staff" : "none");
+        const locked = lockMain && b.dbName === null;
+        return (
+          <label key={b.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="font-medium">{b.name}</span>
+            {locked && <input type="hidden" name={accessField(b.id)} value="owner" />}
+            <select
+              name={locked ? undefined : accessField(b.id)}
+              defaultValue={locked ? "owner" : current}
+              disabled={locked}
+              className="h-9 rounded-xl border border-input bg-background px-3 text-sm"
+            >
+              {!single && <option value="none">No access</option>}
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {ROLE_LABELS[r]}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
     </fieldset>
   );
 }
@@ -46,7 +82,7 @@ function NewPasswordFields({ prefix, label = "Password" }: { prefix: string; lab
   );
 }
 
-export function NewUserForm() {
+export function NewUserForm({ businesses }: { businesses: BusinessOption[] }) {
   const { state, pending, onSubmit, onChange, dirty } = useSaveForm(addUser);
   return (
     <form onSubmit={onSubmit} onChange={onChange} className="flex flex-col gap-5">
@@ -68,7 +104,7 @@ export function NewUserForm() {
           />
         </Field>
       </div>
-      <RoleChoice />
+      <AccessChoice businesses={businesses} />
       <NewPasswordFields prefix="u" />
       <p className="text-sm text-muted-foreground">Tell them the password in person. Only the owner can change it later.</p>
       <SaveRow state={state} pending={pending} dirty={dirty} label="Add user">
@@ -80,7 +116,13 @@ export function NewUserForm() {
   );
 }
 
-export function EditUserForm({ user }: { user: { id: number; name: string; role: Role; active: boolean; isMe: boolean } }) {
+export function EditUserForm({
+  user,
+  businesses,
+}: {
+  user: { id: number; name: string; active: boolean; isMe: boolean; access: { orgId: number; role: Role }[] };
+  businesses: BusinessOption[];
+}) {
   const { state, pending, onSubmit, onChange, dirty } = useSaveForm(saveUser.bind(null, user.id));
   return (
     <form onSubmit={onSubmit} onChange={onChange} className="flex flex-col gap-5">
@@ -89,18 +131,17 @@ export function EditUserForm({ user }: { user: { id: number; name: string; role:
       </Field>
       {user.isMe && (
         <>
-          {/* Disabled inputs are not sent, so keep your own role and access as they are. */}
-          <input type="hidden" name="role" value={user.role} />
+          {/* Disabled inputs are not sent, so keep your own sign-in as it is. */}
           <input type="hidden" name="active" value="on" />
         </>
       )}
-      <RoleChoice value={user.role} disabled={user.isMe} />
+      <AccessChoice businesses={businesses} access={user.access} lockMain={user.isMe} />
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="active" defaultChecked={user.active} disabled={user.isMe} className="mt-0.5" />
         <span>
           <span className="font-medium">Can sign in</span>{" "}
           {user.isMe ? (
-            <span className="block text-muted-foreground">You cannot switch yourself off or change your own role.</span>
+            <span className="block text-muted-foreground">You cannot switch yourself off or remove your own owner role.</span>
           ) : (
             <InfoTip label="About Can sign in">
               Untick to switch this person off. They are signed out at once. Their past work stays.

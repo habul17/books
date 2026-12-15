@@ -88,12 +88,12 @@ export async function saveStockCheck(input: unknown): Promise<ActionState & { sa
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the counts." };
   const { counts } = parsed.data;
   try {
-    const now = await getDb()
+    const now = await (await getDb())
       .select({ id: products.id, stockQty: products.stockQty })
       .from(products)
       .where(inArray(products.id, counts.map((c) => c.productId)));
     const ids = counts.map((c) => c.productId);
-    const moved = await getDb()
+    const moved = await (await getDb())
       .selectDistinct({ id: stockMovements.productId })
       .from(stockMovements)
       .where(inArray(stockMovements.productId, ids));

@@ -8,7 +8,7 @@ import { partKey } from "@/lib/bills/scan";
 
 /** Active part ids by part number key, for exact matches. */
 export async function partKeys(): Promise<Map<string, number[]>> {
-  const parts = await getDb().select({ id: products.id, partNo: products.partNo }).from(products).where(eq(products.active, true));
+  const parts = await (await getDb()).select({ id: products.id, partNo: products.partNo }).from(products).where(eq(products.active, true));
   const byKey = new Map<string, number[]>();
   for (const p of parts) {
     const k = partKey(p.partNo);

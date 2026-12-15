@@ -20,7 +20,7 @@ import { todayInIndia } from "./invoice-writes";
  * No auth check: only for code that has already checked the user.
  */
 export async function loadUnpaid(customerId?: number): Promise<{ owing: OwingCustomer[]; open: OpenInvoice[] }> {
-  const db = getDb();
+  const db = await getDb();
   // Every credit invoice with the total of the same customer's newer ones beside it.
   const ranked = db
     .select({

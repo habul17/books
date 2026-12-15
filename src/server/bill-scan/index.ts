@@ -43,7 +43,7 @@ const BILL_TASK: ReadTask = {
 
 /** The saved vendor a bill came from: matched on GSTIN first, then on the exact name. */
 export async function findVendor(gstin: string | null, name: string | null): Promise<PickedVendor | null> {
-  const db = getDb();
+  const db = await getDb();
   const byGstin = gstin?.replace(/\s/g, "").toUpperCase();
   if (byGstin) {
     const rows = await db
@@ -79,7 +79,7 @@ export async function scanBill(file: BillFile | BillFile[], reader: BillReader |
   if (!parsed.success) throw new BillScanError("The bill could not be read. Try a clearer photo.");
   const scan = parsed.data;
 
-  const db = getDb();
+  const db = await getDb();
   const [business, parts, vendor] = await Promise.all([
     loadBusiness(db),
     db

@@ -12,7 +12,7 @@ const LIST_LIMIT = 1000;
 
 /** Removes notes that have been in Recently Deleted for more than 30 days. */
 async function purgeOld(userId: number) {
-  await getDb()
+  await (await getDb())
     .delete(notes)
     .where(
       and(
@@ -25,7 +25,7 @@ async function purgeOld(userId: number) {
 
 /** The folders column: built-in folders with counts, then the person's own folders. */
 async function loadFolders(userId: number) {
-  const db = getDb();
+  const db = await getDb();
   const [own, counts] = await Promise.all([
     db
       .select({ id: noteFolders.id, name: noteFolders.name })
@@ -72,7 +72,7 @@ async function loadList(userId: number, folder: FolderKey, query: string) {
   else if (folder === "all") where = and(mine, isNull(notes.deletedAt));
   else if (folder === "notes") where = and(mine, isNull(notes.deletedAt), isNull(notes.folderId));
   else where = and(mine, isNull(notes.deletedAt), eq(notes.folderId, folder));
-  return getDb()
+  return (await getDb())
     .select(listColumns)
     .from(notes)
     .where(where)
@@ -83,7 +83,7 @@ async function loadList(userId: number, folder: FolderKey, query: string) {
 export type NoteListItem = Awaited<ReturnType<typeof loadList>>[number];
 
 async function loadNote(userId: number, id: number) {
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       id: notes.id,
       folderId: notes.folderId,
@@ -105,7 +105,7 @@ export type OpenNote = NonNullable<Awaited<ReturnType<typeof loadNote>>>;
 
 /** The lock settings the browser needs to turn a password into the key. Never the key itself. */
 async function loadLock(userId: number) {
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({ salt: noteLocks.salt, iterations: noteLocks.iterations, check: noteLocks.check, hint: noteLocks.hint })
     .from(noteLocks)
     .where(eq(noteLocks.userId, userId));
@@ -139,7 +139,7 @@ export async function notesScreen(folder: FolderKey, noteId: number | null, quer
 /** A note file's bytes, only for the person who owns it. */
 export async function readNoteFile(id: string, userId: number) {
   if (!NOTE_FILE_ID.test(id)) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       name: noteFiles.name,
       mimeType: noteFiles.mimeType,

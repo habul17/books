@@ -8,7 +8,7 @@ import { heldBySales, lotsOnHand, newestCost, takeOldestFirst, unitCost, type Ba
 
 import { realPurchasePrice } from "./product-search";
 
-type Db = ReturnType<typeof getDb> | Tx;
+type Db = Awaited<ReturnType<typeof getDb>> | Tx;
 
 export interface StockLots {
   /** Pieces on hand by batch, oldest first. */

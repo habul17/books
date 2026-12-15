@@ -34,7 +34,7 @@ const listColumns = {
 export async function getPriceListTree() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const db = getDb();
+  const db = await getDb();
   const [folders, lists] = await db.batch([
     db
       .select({ id: priceListFolders.id, name: priceListFolders.name, parentId: priceListFolders.parentId })
@@ -79,7 +79,7 @@ export async function getListPrices(
 ): Promise<{ total: number; items: ListPriceRow[] }> {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const db = getDb();
+  const db = await getDb();
   const join = and(eq(priceListItems.productId, products.id), eq(priceListItems.priceListId, list.id));
   const { where, rank } = productSearch(options.query, [
     options.manualOnly ? isNotNull(priceListItems.manualPrice) : undefined,

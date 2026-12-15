@@ -107,7 +107,7 @@ export async function addScannedVendor(
   });
   if (!parsed.value) return { error: parsed.error };
   try {
-    const db = getDb();
+    const db = await getDb();
     const sameName = sql`lower(${vendors.name}) = lower(${parsed.value.name})`;
     const [existing] = await db
       .select({ id: vendors.id, active: vendors.active })

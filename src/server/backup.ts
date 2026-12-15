@@ -37,10 +37,10 @@ export function backupStream(user: CurrentUser): ReadableStream<Uint8Array> {
     async start(controller) {
       const write = (s: string) => controller.enqueue(encoder.encode(s));
       try {
-        const db = getDb();
+        const db = await getDb();
         write(
           `{"app":"ASM Books","format":1,"createdAt":${JSON.stringify(new Date().toISOString())},` +
-            `"createdBy":${JSON.stringify(user.username)},"note":"Passwords and uploaded document files are not included.","tables":{`,
+            `"business":${JSON.stringify(user.business.name)},"createdBy":${JSON.stringify(user.username)},"note":"Passwords and uploaded document files are not included.","tables":{`,
         );
         for (const [i, table] of tables.entries()) {
           const name = getTableName(table);
@@ -79,14 +79,14 @@ const AUTO_BACKUP_KEY = "auto_backup";
 
 export async function recordBackupDownload(user: CurrentUser) {
   const value: BackupInfo = { lastDownloadAt: new Date().toISOString(), lastDownloadBy: user.name };
-  await getDb()
+  await (await getDb())
     .insert(settings)
     .values({ key: BACKUP_KEY, value })
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
 }
 
 export async function loadBackupInfo(): Promise<BackupInfo> {
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ key: settings.key, value: settings.value })
     .from(settings)
     .where(inArray(settings.key, [BACKUP_KEY, AUTO_BACKUP_KEY]));

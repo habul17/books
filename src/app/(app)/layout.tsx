@@ -14,7 +14,21 @@ import {
   ReminderBell,
   ReminderBellView,
 } from "@/components/layout/reminder-bell";
-import { viewerIsOwner } from "@/server/auth";
+import { BusinessSwitcher } from "@/components/businesses/business-forms";
+import { BusinessGuard } from "@/components/businesses/business-guard";
+import { getCurrentUser, viewerIsOwner } from "@/server/auth";
+
+/** The business picker, for people who can open more than one business. */
+async function BusinessSwitch({ className }: { className?: string }) {
+  const me = await getCurrentUser();
+  if (!me || me.businesses.length < 2) return null;
+  return (
+    <>
+      <BusinessGuard id={me.business.id} />
+      <BusinessSwitcher current={me.business.id} businesses={me.businesses} className={className} />
+    </>
+  );
+}
 
 const Brand = () => (
   <Link href="/" aria-label="Home" className="shrink-0 text-foreground">
@@ -32,6 +46,9 @@ const MobileHeader = ({ title }: { title?: ReactNode }) => (
     <div className="flex h-14 items-center gap-3 px-5 pt-2">
       <div className="min-w-0 flex-1">{title}</div>
       <div className="flex shrink-0 items-center gap-1">
+        <Suspense fallback={null}>
+          <BusinessSwitch className="max-w-36" />
+        </Suspense>
         <Suspense fallback={<ReminderBellView count={0} />}>
           <ReminderBell />
         </Suspense>
@@ -59,6 +76,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
               <ReminderBell />
             </Suspense>
           </div>
+          <Suspense fallback={null}>
+            <BusinessSwitch className="px-1" />
+          </Suspense>
           <Suspense fallback={<SidebarLinks pathname={null} isOwner={false} />}>
             <SidebarForViewer />
           </Suspense>

@@ -43,7 +43,7 @@ export async function listRecurring() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   const today = todayInIndia();
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select(columns)
     .from(recurringInvoices)
     .innerJoin(invoices, eq(invoices.id, recurringInvoices.invoiceId))
@@ -58,7 +58,7 @@ export type RecurringItem = Awaited<ReturnType<typeof listRecurring>>["items"][n
 
 /** Recurring invoices that should be made now. No auth check: callers have checked the user. */
 export async function loadDueRecurring(today: string) {
-  return getDb()
+  return (await getDb())
     .select({
       id: recurringInvoices.id,
       customerName: customers.name,
@@ -77,7 +77,7 @@ export async function loadDueRecurring(today: string) {
 export async function getActiveRecurring(id: number) {
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({ id: recurringInvoices.id, invoiceId: recurringInvoices.invoiceId })
     .from(recurringInvoices)
     .where(and(eq(recurringInvoices.id, id), eq(recurringInvoices.active, true)));
@@ -89,7 +89,7 @@ export async function getRepeatSource(invoiceId: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(invoiceId) || invoiceId <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       id: invoices.id,
       number: invoices.number,

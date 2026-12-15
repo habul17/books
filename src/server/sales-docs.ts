@@ -37,7 +37,7 @@ export async function searchSalesDocs(kind: SalesDocKind, filters: SalesDocFilte
     );
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(salesDocs).where(where),
     db
@@ -65,7 +65,7 @@ export async function getSalesDoc(kind: SalesDocKind, id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines, made] = await db.batch([
     db
       .select({
@@ -122,7 +122,7 @@ const ewayUntil = (column: typeof invoices.transport | typeof salesDocs.transpor
 export async function listEwayBills() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const db = getDb();
+  const db = await getDb();
   const [invoiceRows, challanRows] = await db.batch([
     db
       .select({

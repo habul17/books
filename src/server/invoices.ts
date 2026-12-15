@@ -52,7 +52,7 @@ export async function searchInvoices(filters: InvoiceFilters, limit = INVOICE_LI
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
-  const db = getDb();
+  const db = await getDb();
   const byPayment =
     filters.status === "due" || filters.status === "overdue"
       ? await invoicesWithPayStatus(db, filters.status === "due" ? ["unpaid", "part-paid", "overdue"] : ["overdue"])
@@ -118,7 +118,7 @@ export async function getInvoice(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   const user = await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines] = await db.batch([
     db
       .select({ invoice: invoices, priceListName: priceLists.name, createdByName: users.name })
@@ -198,7 +198,7 @@ export type InvoiceDetail = NonNullable<Awaited<ReturnType<typeof getInvoice>>>;
 export async function getEditorOptions() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const db = getDb();
+  const db = await getDb();
   const [business, fields, lists] = await Promise.all([
     loadBusiness(db),
     loadCustomFields("invoice", db),
@@ -248,7 +248,7 @@ export async function pickCustomers(query: string) {
       or(ilike(customers.name, like), ilike(customers.mobile, like), ilike(customers.city, like), ilike(customers.gstin, like)),
     );
   }
-  return getDb()
+  return (await getDb())
     .select(pickedCustomerColumns)
     .from(customers)
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
@@ -261,7 +261,7 @@ export async function pickCustomers(query: string) {
 export async function pickCustomerById(id: number) {
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select(pickedCustomerColumns)
     .from(customers)
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
@@ -273,7 +273,7 @@ export type PickedCustomer = Awaited<ReturnType<typeof pickCustomers>>[number];
 
 async function loadList(listId: number | null) {
   if (listId == null) return null;
-  const [list] = await getDb()
+  const [list] = await (await getDb())
     .select()
     .from(priceLists)
     .where(and(eq(priceLists.id, listId), isNull(priceLists.deletedAt)));
@@ -386,7 +386,7 @@ export interface PickedItem {
 
 /** Products matching the search, priced for the chosen price list. */
 export async function pickItems(query: string, priceListId: number | null, estimate = false) {
-  const db = getDb();
+  const db = await getDb();
   const { where, rank } = productSearch(query);
   const search = (listId: number) =>
     db
@@ -421,7 +421,7 @@ export async function priceItems(
   const owner = (await requireUser()).role === "owner";
   const ids = [...new Set(productIds)].filter((n) => Number.isSafeInteger(n) && n > 0).slice(0, 300);
   if (!ids.length) return [];
-  const db = getDb();
+  const db = await getDb();
   const [saved, business] = await Promise.all([markupPct == null ? loadList(priceListId) : null, loadBusiness(db)]);
   // A markup typed on the bill: purchase price (first in, first out) plus that %, to the paisa, no fixed prices.
   const list: (PriceRule & { id: number }) | null =

@@ -112,7 +112,11 @@ async function main() {
     ]);
     console.log(`Password reset for "${username}". They are signed out on all devices.`);
   } else {
-    await db.insert(users).values({ username, name, role, passwordHash });
+    const [created] = await db.insert(users).values({ username, name, role, passwordHash }).returning({ id: users.id });
+    // Access to the main business; others are given from Users in the app.
+    await db.execute(sql`
+      INSERT INTO memberships (user_id, org_id, role)
+      SELECT ${created.id}, id, ${role}::user_role FROM organizations WHERE db_name IS NULL ORDER BY id LIMIT 1`);
     console.log(`Created ${role} "${username}".`);
   }
 }

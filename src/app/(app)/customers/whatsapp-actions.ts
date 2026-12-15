@@ -20,7 +20,7 @@ export async function addWhatsappTemplate(title: string, body: string): Promise<
   const item = JSON.stringify([{ id: randomUUID(), ...parsed.value }]);
   try {
     // One statement, so two people saving at once never lose each other's template.
-    const [row] = await getDb()
+    const [row] = await (await getDb())
       .insert(settings)
       .values({ key: TEMPLATES_KEY, value: sql`${item}::jsonb` })
       .onConflictDoUpdate({
@@ -49,7 +49,7 @@ export async function addWhatsappTemplate(title: string, body: string): Promise<
 export async function deleteWhatsappTemplate(id: string): Promise<Result> {
   await requireUser();
   try {
-    const [row] = await getDb()
+    const [row] = await (await getDb())
       .update(settings)
       .set({
         value: sql`coalesce((select jsonb_agg(e) from jsonb_array_elements(case when jsonb_typeof(${settings.value}) = 'array' then ${settings.value} else '[]'::jsonb end) e where e->>'id' is distinct from ${String(id)}), '[]'::jsonb)`,

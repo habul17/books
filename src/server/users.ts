@@ -3,9 +3,10 @@ import "server-only";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { connection } from "next/server";
 
-import { getDb } from "@/db";
-import { users } from "@/db/schema";
-import { isOwner, requireUser } from "@/server/auth";
+import { getMainDb } from "@/db";
+import { memberships, users } from "@/db/schema";
+import { requireUser } from "@/server/auth";
+import { loadBusinesses } from "@/server/businesses";
 
 const columns = {
   id: users.id,
@@ -22,12 +23,17 @@ const columns = {
 export async function listUsers() {
   await connection(); // Always read live data; never prerender at build time.
   const me = await requireUser();
-  if (!isOwner(me)) return null;
-  const items = await getDb()
-    .select(columns)
-    .from(users)
-    .orderBy(desc(users.active), sql`${users.role} = 'staff'`, asc(sql`lower(${users.name})`));
-  return { me, items };
+  if (!me.isAdmin) return null;
+  const [rows, access, businesses] = await Promise.all([
+    getMainDb()
+      .select(columns)
+      .from(users)
+      .orderBy(desc(users.active), sql`${users.role} = 'staff'`, asc(sql`lower(${users.name})`)),
+    getMainDb().select().from(memberships),
+    loadBusinesses(),
+  ]);
+  const items = rows.map((u) => ({ ...u, access: access.filter((a) => a.userId === u.id) }));
+  return { me, items, businesses };
 }
 
 export type UserListItem = NonNullable<Awaited<ReturnType<typeof listUsers>>>["items"][number];
@@ -36,10 +42,14 @@ export type UserListItem = NonNullable<Awaited<ReturnType<typeof listUsers>>>["i
 export async function getUser(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   const me = await requireUser();
-  if (!isOwner(me)) return "forbidden" as const;
+  if (!me.isAdmin) return "forbidden" as const;
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb().select(columns).from(users).where(eq(users.id, id));
-  return row ? { ...row, isMe: row.id === me.id } : null;
+  const [[row], access, businesses] = await Promise.all([
+    getMainDb().select(columns).from(users).where(eq(users.id, id)),
+    getMainDb().select({ orgId: memberships.orgId, role: memberships.role }).from(memberships).where(eq(memberships.userId, id)),
+    loadBusinesses(),
+  ]);
+  return row ? { ...row, isMe: row.id === me.id, access, businesses } : null;
 }
 
 export type UserDetail = Exclude<NonNullable<Awaited<ReturnType<typeof getUser>>>, "forbidden">;

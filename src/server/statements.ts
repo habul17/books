@@ -58,7 +58,7 @@ const first = (rows: { value: number; cash: number }[]) => rows[0] ?? { value: 0
 
 /** Money in and out on the dates `when` accepts. No auth check: callers have checked the owner. */
 export async function cashMoves(when: (date: PgColumn) => SQL | undefined): Promise<CashMoves> {
-  const db = getDb();
+  const db = await getDb();
   const [cashSales, received, paid, spent, refunds, entries] = await db.batch([
     db
       // A cash invoice saved before the mode was recorded counts as cash.
@@ -198,7 +198,7 @@ const purchasePriceAt = (asOf: string) => sql`coalesce((
  */
 export async function balanceSheet(asOf: string) {
   await requireOwner();
-  const db = getDb();
+  const db = await getDb();
   const owed = customerBalanceAt(asOf);
   const owing = vendorBalanceAt(asOf);
   const qty = stockQtyAt(asOf);

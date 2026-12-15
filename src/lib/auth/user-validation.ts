@@ -18,9 +18,26 @@ function readName(v: unknown): Result<string> {
   return { value: name };
 }
 
-function readRole(v: unknown): Result<Role> {
-  const role = text(v);
-  return (ROLES as readonly string[]).includes(role) ? { value: role as Role } : { error: "Choose owner or staff." };
+/** A person's role in one business. */
+export interface Access {
+  orgId: number;
+  role: Role;
+}
+
+/** Form field holding the choice for one business: "none", "staff" or "owner". */
+export const accessField = (orgId: number) => `access_${orgId}`;
+
+/** The businesses a person can open, read from one choice per business. At least one is needed. */
+export function parseAccess(input: Record<string, unknown>, orgIds: readonly number[]): Result<Access[]> {
+  const access: Access[] = [];
+  for (const orgId of orgIds) {
+    const v = text(input[accessField(orgId)]) || "none";
+    if (v === "none") continue;
+    if (!(ROLES as readonly string[]).includes(v)) return { error: "Choose no access, staff or owner." };
+    access.push({ orgId, role: v as Role });
+  }
+  if (access.length === 0) return { error: "Give access to at least one business." };
+  return { value: access };
 }
 
 /** A new password typed twice. */
@@ -35,36 +52,36 @@ function readNewPassword(password: unknown, confirm: unknown, username: string):
 export interface NewUserInput {
   username: string;
   name: string;
-  role: Role;
+  access: Access[];
   password: string;
 }
 
-export function parseNewUser(input: Record<string, unknown>): Result<NewUserInput> {
+export function parseNewUser(input: Record<string, unknown>, orgIds: readonly number[]): Result<NewUserInput> {
   const username = text(input.username).trim();
   if (!USERNAME_RE.test(username)) {
     return { error: "Username: 3 to 50 letters, digits, dots, dashes or underscores (no spaces)." };
   }
   const name = readName(input.name);
   if (name.error !== undefined) return name;
-  const role = readRole(input.role);
-  if (role.error !== undefined) return role;
+  const access = parseAccess(input, orgIds);
+  if (access.error !== undefined) return access;
   const password = readNewPassword(input.password, input.confirm, username);
   if (password.error !== undefined) return password;
-  return { value: { username, name: name.value, role: role.value, password: password.value } };
+  return { value: { username, name: name.value, access: access.value, password: password.value } };
 }
 
 export interface UserUpdateInput {
   name: string;
-  role: Role;
+  access: Access[];
   active: boolean;
 }
 
-export function parseUserUpdate(input: Record<string, unknown>): Result<UserUpdateInput> {
+export function parseUserUpdate(input: Record<string, unknown>, orgIds: readonly number[]): Result<UserUpdateInput> {
   const name = readName(input.name);
   if (name.error !== undefined) return name;
-  const role = readRole(input.role);
-  if (role.error !== undefined) return role;
-  return { value: { name: name.value, role: role.value, active: input.active === "on" || input.active === true } };
+  const access = parseAccess(input, orgIds);
+  if (access.error !== undefined) return access;
+  return { value: { name: name.value, access: access.value, active: input.active === "on" || input.active === true } };
 }
 
 /** A password set by the owner for someone else. */

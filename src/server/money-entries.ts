@@ -39,7 +39,7 @@ export async function searchMoneyEntries(filters: MoneyEntryFilters, limit = MON
     );
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(moneyEntries).where(where),
     db
@@ -67,7 +67,7 @@ export async function getMoneyEntry(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireOwner();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       id: moneyEntries.id,
       date: moneyEntries.date,
@@ -92,7 +92,7 @@ export class MoneyEntryError extends Error {}
 
 /** Saves a new entry. No auth check: the action has checked the owner. */
 export async function createMoneyEntry(input: MoneyEntryInput, userId: number): Promise<number> {
-  const [{ id }] = await getDb()
+  const [{ id }] = await (await getDb())
     .insert(moneyEntries)
     .values({
       date: input.date,
@@ -110,7 +110,7 @@ export async function createMoneyEntry(input: MoneyEntryInput, userId: number): 
 
 /** Marks an entry as cancelled, so it no longer counts. No auth check: the action has checked the owner. */
 export async function cancelMoneyEntry(id: number, reason: string): Promise<void> {
-  const done = await getDb()
+  const done = await (await getDb())
     .update(moneyEntries)
     .set({ status: "cancelled", cancelledAt: new Date(), cancelReason: reason })
     .where(and(eq(moneyEntries.id, id), eq(moneyEntries.status, "final")))
@@ -120,6 +120,6 @@ export async function cancelMoneyEntry(id: number, reason: string): Promise<void
 
 /** Deletes a bank or cash entry for good. */
 export async function deleteMoneyEntry(id: number): Promise<void> {
-  const gone = await getDb().delete(moneyEntries).where(eq(moneyEntries.id, id)).returning({ id: moneyEntries.id });
+  const gone = await (await getDb()).delete(moneyEntries).where(eq(moneyEntries.id, id)).returning({ id: moneyEntries.id });
   if (!gone.length) throw new MoneyEntryError("Entry not found.");
 }

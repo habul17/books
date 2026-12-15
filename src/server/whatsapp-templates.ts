@@ -16,7 +16,7 @@ export const TEMPLATES_KEY = "whatsappTemplates";
 
 /** The shop's own saved WhatsApp messages. Callers check who is signed in. */
 export async function loadWhatsappTemplates(): Promise<MessageTemplate[]> {
-  const [row] = await getDb().select({ value: settings.value }).from(settings).where(eq(settings.key, TEMPLATES_KEY));
+  const [row] = await (await getDb()).select({ value: settings.value }).from(settings).where(eq(settings.key, TEMPLATES_KEY));
   return readTemplates(row?.value);
 }
 

@@ -32,7 +32,7 @@ export async function saveVendor(id: number | null, _prev: ActionState, formData
 
   let savedId: number;
   try {
-    const db = getDb();
+    const db = await getDb();
     if (id == null) {
       const [row] = await db.insert(vendors).values(parsed.value).returning({ id: vendors.id });
       savedId = row.id;

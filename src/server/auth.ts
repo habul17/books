@@ -1,12 +1,12 @@
 import "server-only";
 
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { getDb } from "@/db";
-import { sessions, users } from "@/db/schema";
+import { getMainDb } from "@/db";
+import { memberships, organizations, sessions, users } from "@/db/schema";
 import {
   isSessionToken,
   newSessionToken,
@@ -15,30 +15,92 @@ import {
   sessionIdFromToken,
 } from "@/lib/auth/session-token";
 
+/** Cookie holding the id of the business the person has open. */
+export const BUSINESS_COOKIE = "asm_business";
+
+export type Role = "owner" | "staff";
+export type GstMode = "gst" | "non_gst" | "both";
+
+/** A business the person can open, with their role in it. */
+export interface UserBusiness {
+  id: number;
+  name: string;
+  gstMode: GstMode;
+  /** Null for the main business. */
+  dbName: string | null;
+  role: Role;
+}
+
 export interface CurrentUser {
   id: number;
   name: string;
   username: string;
-  role: "owner" | "staff";
+  /** Role in the open business. */
+  role: Role;
+  /** The business that is open now. */
+  business: UserBusiness;
+  /** Every business this person can open. */
+  businesses: UserBusiness[];
+  /** Owner of the main business: manages people and businesses. */
+  isAdmin: boolean;
 }
 
 /**
  * The signed-in user, or null. Checks the database every request (not just
  * the cookie), so signing out or switching a user off takes effect at once.
+ * The open business comes from a cookie but is always checked against the
+ * person's access; without access to any business they count as signed out.
  * Wrapped in React `cache` so one request looks it up only once.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
   if (!isSessionToken(token)) return null;
-  const rows = await getDb()
-    .select({ id: users.id, name: users.name, username: users.username, role: users.role })
+  const rows = await getMainDb()
+    .select({
+      id: users.id,
+      name: users.name,
+      username: users.username,
+      orgId: organizations.id,
+      orgName: organizations.name,
+      gstMode: organizations.gstMode,
+      dbName: organizations.dbName,
+      role: memberships.role,
+    })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
+    .innerJoin(memberships, eq(memberships.userId, users.id))
+    .innerJoin(organizations, eq(organizations.id, memberships.orgId))
     .where(
       and(eq(sessions.id, sessionIdFromToken(token)), gt(sessions.expiresAt, sql`now()`), eq(users.active, true)),
-    );
-  return rows[0] ?? null;
+    )
+    .orderBy(asc(organizations.id));
+  if (rows.length === 0) return null;
+  const businesses: UserBusiness[] = rows.map((r) => ({
+    id: r.orgId,
+    name: r.orgName,
+    gstMode: r.gstMode,
+    dbName: r.dbName,
+    role: r.role,
+  }));
+  const wanted = Number(store.get(BUSINESS_COOKIE)?.value);
+  const business = businesses.find((b) => b.id === wanted) ?? businesses[0];
+  const { id, name, username } = rows[0];
+  return {
+    id,
+    name,
+    username,
+    role: business.role,
+    business,
+    businesses,
+    isAdmin: businesses.some((b) => b.dbName === null && b.role === "owner"),
+  };
 });
+
+/** Database name of the open business; null (the main one) when nobody is signed in. */
+export async function activeDbName(): Promise<string | null> {
+  return (await getCurrentUser())?.business.dbName ?? null;
+}
 
 /**
  * Use at the start of every data read and every Server Action.
@@ -54,7 +116,7 @@ export async function requireUser(): Promise<CurrentUser> {
 export async function startSession(userId: number, userAgent: string | null) {
   const token = newSessionToken();
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  const db = getDb();
+  const db = getMainDb();
   await db.batch([
     // Tidy up this user's old sessions while we are here.
     db.delete(sessions).where(and(eq(sessions.userId, userId), lt(sessions.expiresAt, sql`now()`))),
@@ -79,7 +141,7 @@ export async function endSession() {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (isSessionToken(token)) {
-    await getDb().delete(sessions).where(eq(sessions.id, sessionIdFromToken(token)));
+    await getMainDb().delete(sessions).where(eq(sessions.id, sessionIdFromToken(token)));
   }
   store.delete(SESSION_COOKIE);
 }
@@ -111,4 +173,11 @@ export async function requireOwner(): Promise<CurrentUser> {
 export async function viewerIsOwner(): Promise<boolean> {
   const user = await getCurrentUser();
   return !!user && isOwner(user);
+}
+
+/** Only the owner of the main business manages people and businesses. */
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!user.isAdmin) throw new OwnerOnlyError();
+  return user;
 }

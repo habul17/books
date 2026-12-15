@@ -22,7 +22,7 @@ import { scanBill, type BillFile } from "./bill-scan";
 import { BillInputError, updateBillIn } from "./bill-writes";
 import { todayInIndia } from "./invoice-writes";
 
-type Db = ReturnType<typeof getDb> | Tx;
+type Db = Awaited<ReturnType<typeof getDb>> | Tx;
 
 /** What the update screen needs: the bill as saved, and how the new copy differs. */
 export interface CopyComparison {
@@ -113,7 +113,7 @@ const roundsTotal = (grandTotal: number) => Number.isInteger(Math.round(grandTot
  * Nothing is saved. The caller must have checked that the user is the owner.
  */
 export async function compareBillCopy(billId: number, files: BillFile[]): Promise<CopyComparison> {
-  const db = getDb();
+  const db = await getDb();
   const { bill, rows } = await loadBill(db, billId);
   const scan = await scanBill(files);
   const copy: CopyRow[] = [];

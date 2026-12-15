@@ -46,7 +46,7 @@ export async function searchCreditNotes(filters: CreditNoteFilters, limit = CRED
     );
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db
       .select({
@@ -90,7 +90,7 @@ export async function getCreditNote(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines] = await db.batch([
     db
       .select({
@@ -129,7 +129,7 @@ export async function getReturnable(invoiceId: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(invoiceId) || invoiceId <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines] = await db.batch([
     db
       .select({

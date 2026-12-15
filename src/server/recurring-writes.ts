@@ -14,7 +14,7 @@ export class RecurringError extends Error {}
 
 /** Starts repeating an invoice. No auth check: the action has checked the user. */
 export async function createRecurring(input: RecurringInput, userId: number): Promise<number> {
-  const db = getDb();
+  const db = await getDb();
   const [inv] = await db
     .select({ customerId: invoices.customerId, status: invoices.status })
     .from(invoices)

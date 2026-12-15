@@ -91,7 +91,7 @@ export async function searchDocuments(filters: DocumentFilters, limit = DOCUMENT
     conditions.push(or(ilike(documents.title, like), ilike(documents.notes, like)));
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(documents).where(where),
     db
@@ -119,7 +119,7 @@ export async function getDocument(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   const user = await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({ ...listColumns, replacedAt: documents.replacedAt, replacedByName: replacer.name })
     .from(documents)
     .leftJoin(bills, eq(bills.id, documents.billId))
@@ -138,7 +138,7 @@ export async function getDocument(id: number) {
 /** The file itself, for the signed-in `user`. Null when it is missing or hidden from them. */
 export async function readDocumentFile(id: number, user: CurrentUser) {
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       title: documents.title,
       mimeType: documents.mimeType,
@@ -155,7 +155,7 @@ export async function readDocumentFile(id: number, user: CurrentUser) {
 export async function documentStorage() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({ used: sql<number>`coalesce(sum(${documents.size}), 0)`.mapWith(Number) })
     .from(documents);
   return { used: row?.used ?? 0, limit: DOCUMENT_STORAGE_LIMIT };

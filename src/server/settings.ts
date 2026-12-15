@@ -8,10 +8,11 @@ import { priceLists, settings } from "@/db/schema";
 import { readBusiness, type BusinessSettings } from "@/lib/settings/business";
 import { requireUser } from "@/server/auth";
 
-type Db = Pick<ReturnType<typeof getDb>, "select">;
+type Db = Pick<Awaited<ReturnType<typeof getDb>>, "select">;
 
 /** Business details without an auth check. Only for code that has already checked the user. */
-export async function loadBusiness(db: Db = getDb()): Promise<BusinessSettings> {
+export async function loadBusiness(db?: Db): Promise<BusinessSettings> {
+  db ??= await getDb();
   const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "business"));
   return readBusiness(row?.value);
 }
@@ -26,7 +27,7 @@ export async function getBusiness(): Promise<BusinessSettings> {
 export async function getPriceListOptions() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  return getDb()
+  return (await getDb())
     .select({ id: priceLists.id, name: priceLists.name, enabled: priceLists.enabled })
     .from(priceLists)
     .where(isNull(priceLists.deletedAt))

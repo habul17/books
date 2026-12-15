@@ -9,10 +9,11 @@ import { connection } from "next/server";
 
 import { requireUser } from "./auth";
 
-type Db = Pick<ReturnType<typeof getDb>, "select">;
+type Db = Pick<Awaited<ReturnType<typeof getDb>>, "select">;
 
 /** Custom fields without an auth check. Only for code that has already checked the user. */
-export async function loadCustomFields(entity: CustomFieldEntity, db: Db = getDb()): Promise<CustomFieldDef[]> {
+export async function loadCustomFields(entity: CustomFieldEntity, db?: Db): Promise<CustomFieldDef[]> {
+  db ??= await getDb();
   return db
     .select({ id: customFields.id, label: customFields.label, type: customFields.type, active: customFields.active })
     .from(customFields)

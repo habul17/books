@@ -44,7 +44,7 @@ async function User({ params }: { params: PageProps<"/users/[id]">["params"] }) 
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent>
-          <EditUserForm key={dataKey(user)} user={user} />
+          <EditUserForm key={dataKey(user)} user={user} businesses={user.businesses} />
         </CardContent>
       </Card>
       {!user.isMe && (

@@ -32,7 +32,7 @@ export async function searchPurchaseOrders(filters: PurchaseOrderFilters, limit 
     conditions.push(or(ilike(purchaseOrders.number, like), ilike(vendors.name, like), ilike(vendors.mobile, like)));
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
   const [summary, items] = await db.batch([
     db
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
@@ -64,7 +64,7 @@ export async function getPurchaseOrder(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines, orderBills] = await db.batch([
     db
       .select({

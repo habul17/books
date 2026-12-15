@@ -75,7 +75,7 @@ export async function itemCounts(): Promise<{ total: number; buy: number; out: n
   const sold = soldBetween(shift(today, -(PACE_DAYS - 1)), today);
   // Same rules as the Buy soon and Out chips, over the parts staff can see.
   const { where } = productSearch("", [], { includeOff: false });
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({
       total: sql<number>`count(*)`.mapWith(Number),
       out: sql<number>`count(*) filter (where ${products.stockQty} <= 0)`.mapWith(Number),
@@ -102,7 +102,7 @@ export async function searchProducts(query: string, limit = SEARCH_LIMIT, show: 
           ? slowStockWhere(today)
           : undefined;
   const { where, rank } = productSearch(query, [filter], { includeOff: owner && show === "all" });
-  const db = getDb();
+  const db = await getDb();
 
   const [countRows, rows, business] = await Promise.all([
     db
@@ -155,12 +155,12 @@ const SALE_KINDS = sql.raw(`'sale','sale_edit','sale_cancel','sale_return','sale
  * A part's totals: pieces bought and sold (returns taken off), and what was spent and
  * earned on it, before GST.
  */
-function totalsOf(id: number) {
+async function totalsOf(id: number) {
   const moved = (kinds: SQL) => sql<number>`coalesce((
     SELECT sum(${col(stockMovements.qty)}) FROM ${stockMovements}
     WHERE ${col(stockMovements.productId)} = ${id} AND ${col(stockMovements.kind)} IN (${kinds})
   ), 0)`;
-  return getDb()
+  return (await getDb())
     .select({
       bought: moved(PURCHASE_KINDS).mapWith(Number),
       sold: sql<number>`-${moved(SALE_KINDS)}`.mapWith(Number),
@@ -199,7 +199,7 @@ export async function getProduct(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   const user = await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
 
   const owner = isOwner(user);
   const [productRows, history, lists, folders, referenceRows, sales, business, totals] = await Promise.all([
@@ -372,7 +372,7 @@ export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 export async function getProductFormOptions() {
   await connection();
   await requireUser();
-  const db = getDb();
+  const db = await getDb();
   const [brandRows, categoryRows, unitRows] = await db.batch([
     db.select({ name: brands.name }).from(brands).orderBy(asc(brands.name)),
     db

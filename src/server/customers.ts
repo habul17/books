@@ -63,7 +63,7 @@ export async function searchCustomers(filters: CustomerFilters, limit = CUSTOMER
     );
   }
   const where = and(...conditions);
-  const db = getDb();
+  const db = await getDb();
 
   const [countRows, items] = await db.batch([
     db
@@ -107,7 +107,7 @@ export async function getCustomer(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
 
   const rows = await db
     .select({
@@ -149,7 +149,7 @@ export type CustomerDetail = NonNullable<Awaited<ReturnType<typeof getCustomer>>
 export async function getCustomerOptions() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const db = getDb();
+  const db = await getDb();
   const [groups, lists, fields] = await db.batch([
     db
       .select({

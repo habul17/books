@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { parseNewUser, parsePasswordChange, parsePasswordReset, parseUserUpdate } from "@/lib/auth/user-validation";
-import { currentSessionId, isOwner, requireUser } from "@/server/auth";
+import { currentSessionId, requireUser } from "@/server/auth";
+import { loadBusinesses } from "@/server/businesses";
 import { getUser } from "@/server/users";
 import { changeOwnPassword, createUser, resetPassword, updateUser, UserInputError } from "@/server/user-writes";
 
@@ -16,6 +17,7 @@ export interface ActionState {
 
 const idSchema = z.number().int().positive();
 const ONLY_OWNER = "Only the owner can manage users.";
+const businessIds = async () => (await loadBusinesses()).map((b) => b.id);
 const fields = (formData: FormData) => Object.fromEntries(formData.entries());
 
 function failure(action: string, err: unknown): ActionState {
@@ -27,8 +29,8 @@ function failure(action: string, err: unknown): ActionState {
 
 export async function addUser(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireUser();
-  if (!isOwner(me)) return { error: ONLY_OWNER };
-  const parsed = parseNewUser(fields(formData));
+  if (!me.isAdmin) return { error: ONLY_OWNER };
+  const parsed = parseNewUser(fields(formData), await businessIds());
   if (parsed.error !== undefined) return { error: parsed.error };
   let id: number;
   try {
@@ -42,9 +44,9 @@ export async function addUser(_prev: ActionState, formData: FormData): Promise<A
 
 export async function saveUser(id: number, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireUser();
-  if (!isOwner(me)) return { error: ONLY_OWNER };
+  if (!me.isAdmin) return { error: ONLY_OWNER };
   if (!idSchema.safeParse(id).success) return { error: "User not found." };
-  const parsed = parseUserUpdate(fields(formData));
+  const parsed = parseUserUpdate(fields(formData), await businessIds());
   if (parsed.error !== undefined) return { error: parsed.error };
   try {
     await updateUser(id, parsed.value, me.id);
@@ -57,7 +59,7 @@ export async function saveUser(id: number, _prev: ActionState, formData: FormDat
 
 export async function setUserPassword(id: number, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const me = await requireUser();
-  if (!isOwner(me)) return { error: ONLY_OWNER };
+  if (!me.isAdmin) return { error: ONLY_OWNER };
   if (!idSchema.safeParse(id).success) return { error: "User not found." };
   const user = await getUser(id);
   if (!user || user === "forbidden") return { error: "User not found." };

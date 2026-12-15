@@ -14,7 +14,7 @@ export const PHOTO_ID = /^[0-9a-f]{32}$/;
 /** A stored photo's bytes, or null when there is no such photo. */
 export async function readProductPhoto(id: string) {
   if (!PHOTO_ID.test(id)) return null;
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({ mimeType: productPhotos.mimeType, base64: sql<string>`encode(${productPhotos.data}, 'base64')` })
     .from(productPhotos)
     .where(eq(productPhotos.id, id));
@@ -26,7 +26,7 @@ export async function readProductPhoto(id: string) {
 export async function relatedPartsWithoutPhoto(productId: number, partNo: string) {
   const family = partFamily(partNo);
   if (!family) return [];
-  return getDb()
+  return (await getDb())
     .select({ id: products.id, partNo: products.partNo })
     .from(products)
     .where(
@@ -47,7 +47,7 @@ export async function relatedPartsWithoutPhoto(productId: number, partNo: string
  */
 export async function setPartPhoto(productId: number, bytes: Buffer, mimeType: string, relatedIds: number[]) {
   const id = createHash("sha256").update(bytes).digest("hex").slice(0, 32);
-  const db = getDb();
+  const db = await getDb();
   const [part] = await db.select({ partNo: products.partNo }).from(products).where(eq(products.id, productId));
   if (!part) return null;
   const family = partFamily(part.partNo);
@@ -75,7 +75,7 @@ export async function setPartPhoto(productId: number, bytes: Buffer, mimeType: s
 
 /** Takes the photo off one part. The picture stays stored while other parts use it. */
 export async function clearPartPhoto(productId: number) {
-  const db = getDb();
+  const db = await getDb();
   const [row] = await db
     .update(products)
     .set({ photo: null })

@@ -27,7 +27,7 @@ export async function searchAdjustments(filters: AdjustmentFilters, limit = ADJU
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
-  const db = getDb();
+  const db = await getDb();
   const conditions: (SQL | undefined)[] = [
     filters.status === "all" ? undefined : eq(stockAdjustments.status, filters.status),
   ];
@@ -82,7 +82,7 @@ export async function getAdjustment(id: number) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
   if (!Number.isSafeInteger(id) || id <= 0) return null;
-  const db = getDb();
+  const db = await getDb();
   const [heads, lines] = await db.batch([
     db
       .select({ adj: stockAdjustments, createdByName: users.name })
@@ -117,7 +117,7 @@ export type AdjustmentDetail = NonNullable<Awaited<ReturnType<typeof getAdjustme
 export async function pickStockItems(query: string) {
   await requireUser();
   const { where, rank } = productSearch(query);
-  return getDb()
+  return (await getDb())
     .select({
       id: products.id,
       partNo: products.partNo,
@@ -138,7 +138,7 @@ export type StockItem = Awaited<ReturnType<typeof pickStockItems>>[number];
 export async function stockList() {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  return getDb()
+  return (await getDb())
     .select({
       id: products.id,
       partNo: products.partNo,

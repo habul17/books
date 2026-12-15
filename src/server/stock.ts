@@ -28,14 +28,14 @@ export interface StockCost {
 export async function stockCosts(productIds: number[]): Promise<Map<number, StockCost>> {
   const out = new Map<number, StockCost>();
   if (!productIds.length) return out;
-  const lots = await loadStockLots(getDb(), productIds);
+  const lots = await loadStockLots((await getDb()), productIds);
   for (const [id, l] of lots) out.set(id, { lots: l.lots, ...lotsValue(l.lots) });
   return out;
 }
 
 /** Ids of the active parts with stock on the shelf, optionally narrowed further. */
 export async function inStockIds(where?: SQL): Promise<number[]> {
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ id: products.id })
     .from(products)
     .where(and(eq(products.active, true), gt(products.stockQty, 0), where));
@@ -49,7 +49,7 @@ export async function inStockIds(where?: SQL): Promise<number[]> {
 export async function stockOverview(): Promise<{ owner: boolean; items: StockRow[] }> {
   await connection(); // Always read live data; never prerender at build time.
   const owner = isOwner(await requireUser());
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({
       id: products.id,
       partNo: products.partNo,

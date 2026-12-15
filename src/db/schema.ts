@@ -341,6 +341,45 @@ export const sessions = pgTable(
 );
 
 // ---------------------------------------------------------------------------
+// Businesses (organizations)
+// Read only from the main database. Each business other than the main one
+// keeps all of its data in its own database, named by `dbName`.
+// ---------------------------------------------------------------------------
+
+export const gstMode = pgEnum("gst_mode", ["gst", "non_gst", "both"]);
+
+export const organizations = pgTable(
+  "organizations",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    gstMode: gstMode("gst_mode").notNull().default("gst"),
+    /** Null for the main business, whose data lives in the main database. */
+    dbName: text("db_name"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("organizations_db_name_unique").on(t.dbName),
+    check("organizations_db_name_check", sql`${t.dbName} ~ '^org_[a-z0-9_]{1,40}$'`),
+  ],
+);
+
+/** Which businesses each person can open, and their role in each. */
+export const memberships = pgTable(
+  "memberships",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    orgId: integer("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    role: userRole("role").notNull().default("staff"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.orgId] }), index("memberships_org_idx").on(t.orgId)],
+);
+
+// ---------------------------------------------------------------------------
 // Sales invoices and stock
 // ---------------------------------------------------------------------------
 

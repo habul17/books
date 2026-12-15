@@ -37,7 +37,7 @@ const own = (userId: number, id: number) => and(eq(notes.id, id), eq(notes.userI
 
 async function checkFolder(userId: number, folderId: number | null) {
   if (folderId == null) return;
-  const [f] = await getDb()
+  const [f] = await (await getDb())
     .select({ id: noteFolders.id })
     .from(noteFolders)
     .where(and(eq(noteFolders.id, folderId), eq(noteFolders.userId, userId)));
@@ -46,7 +46,7 @@ async function checkFolder(userId: number, folderId: number | null) {
 
 export async function createNote(userId: number, folderId: number | null): Promise<number> {
   await checkFolder(userId, folderId);
-  const [{ id }] = await getDb()
+  const [{ id }] = await (await getDb())
     .insert(notes)
     .values({ userId, folderId, body: { type: "doc", content: [{ type: "heading", attrs: { level: 1 } }] } })
     .returning({ id: notes.id });
@@ -115,7 +115,7 @@ function lostCiphers(lost: unknown) {
 export async function saveNoteBody(userId: number, id: number, version: number, body: unknown, lost: unknown = []): Promise<number> {
   const safe = checkBody(body);
   const summary = noteSummary(safe);
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .update(notes)
     .set({ body: safe, ...summary, version: sql`${notes.version} + 1`, editedAt: sql`now()` })
     .where(
@@ -133,7 +133,7 @@ export async function saveNoteBody(userId: number, id: number, version: number, 
 
 /** Saves a locked note: only its title is readable; the rest arrives already encrypted. */
 export async function saveLockedNote(userId: number, id: number, version: number, title: unknown, cipher: unknown, lost: unknown = []) {
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .update(notes)
     .set({
       title: cleanTitle(title),
@@ -155,7 +155,7 @@ export async function saveLockedNote(userId: number, id: number, version: number
 }
 
 async function whyNotSaved(userId: number, id: number) {
-  const [n] = await getDb().select({ deletedAt: notes.deletedAt }).from(notes).where(own(userId, id));
+  const [n] = await (await getDb()).select({ deletedAt: notes.deletedAt }).from(notes).where(own(userId, id));
   if (!n) return new NoteError("This note no longer exists.");
   if (n.deletedAt) return new NoteError("This note is in Recently Deleted. Recover it to edit.");
   return new NoteConflictError();
@@ -166,7 +166,7 @@ async function whyNotSaved(userId: number, id: number) {
  * photos encrypted; the plain copies of those photos are removed here.
  */
 export async function lockNote(userId: number, id: number, version: number, title: unknown, cipher: unknown, fileIds: string[]) {
-  const [lock] = await getDb().select({ userId: noteLocks.userId }).from(noteLocks).where(eq(noteLocks.userId, userId));
+  const [lock] = await (await getDb()).select({ userId: noteLocks.userId }).from(noteLocks).where(eq(noteLocks.userId, userId));
   if (!lock) throw new NoteError("Set a password for locked notes first.");
   await withTransaction(async (tx) => {
     const [row] = await tx
@@ -220,7 +220,7 @@ export async function unlockNote(userId: number, id: number, version: number, bo
 
 /** Leaving a note with nothing in it removes it, as in Apple Notes. */
 export async function discardEmptyNote(userId: number, id: number) {
-  await getDb()
+  await (await getDb())
     .delete(notes)
     .where(
       and(
@@ -234,7 +234,7 @@ export async function discardEmptyNote(userId: number, id: number) {
 }
 
 export async function setNotePinned(userId: number, id: number, pinned: boolean) {
-  await getDb()
+  await (await getDb())
     .update(notes)
     .set({ pinned })
     .where(and(own(userId, id), isNull(notes.deletedAt)));
@@ -242,7 +242,7 @@ export async function setNotePinned(userId: number, id: number, pinned: boolean)
 
 export async function moveNote(userId: number, id: number, folderId: number | null) {
   await checkFolder(userId, folderId);
-  const moved = await getDb()
+  const moved = await (await getDb())
     .update(notes)
     .set({ folderId, deletedAt: null })
     .where(own(userId, id))
@@ -252,7 +252,7 @@ export async function moveNote(userId: number, id: number, folderId: number | nu
 
 /** Moves a note to Recently Deleted, or removes it for good if it is already there. */
 export async function deleteNote(userId: number, id: number) {
-  const db = getDb();
+  const db = await getDb();
   const [n] = await db.select({ deletedAt: notes.deletedAt }).from(notes).where(own(userId, id));
   if (!n) return;
   if (n.deletedAt) await db.delete(notes).where(own(userId, id));
@@ -260,14 +260,14 @@ export async function deleteNote(userId: number, id: number) {
 }
 
 export async function recoverNote(userId: number, id: number) {
-  await getDb()
+  await (await getDb())
     .update(notes)
     .set({ deletedAt: null })
     .where(and(own(userId, id), isNotNull(notes.deletedAt)));
 }
 
 export async function emptyRecentlyDeleted(userId: number) {
-  await getDb()
+  await (await getDb())
     .delete(notes)
     .where(and(eq(notes.userId, userId), isNotNull(notes.deletedAt)));
 }
@@ -281,7 +281,7 @@ function folderName(name: unknown) {
 }
 
 async function nameFree(userId: number, name: string, exceptId?: number) {
-  const [taken] = await getDb()
+  const [taken] = await (await getDb())
     .select({ id: noteFolders.id })
     .from(noteFolders)
     .where(
@@ -297,14 +297,14 @@ async function nameFree(userId: number, name: string, exceptId?: number) {
 export async function createFolder(userId: number, name: unknown): Promise<number> {
   const clean = folderName(name);
   await nameFree(userId, clean);
-  const [{ id }] = await getDb().insert(noteFolders).values({ userId, name: clean }).returning({ id: noteFolders.id });
+  const [{ id }] = await (await getDb()).insert(noteFolders).values({ userId, name: clean }).returning({ id: noteFolders.id });
   return id;
 }
 
 export async function renameFolder(userId: number, id: number, name: unknown) {
   const clean = folderName(name);
   await nameFree(userId, clean, id);
-  const done = await getDb()
+  const done = await (await getDb())
     .update(noteFolders)
     .set({ name: clean })
     .where(and(eq(noteFolders.id, id), eq(noteFolders.userId, userId)))
@@ -369,7 +369,7 @@ export async function setNoteLock(userId: number, input: { salt: unknown; iterat
   }
   if (typeof check !== "string" || !BASE64.test(check) || check.length > 200) throw new NoteError("Please try again.");
   const cleanHint = typeof hint === "string" ? hint.trim().slice(0, 100) || null : null;
-  const added = await getDb()
+  const added = await (await getDb())
     .insert(noteLocks)
     .values({ userId, salt, iterations, check, hint: cleanHint })
     .onConflictDoNothing()

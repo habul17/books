@@ -38,13 +38,13 @@ function logError(action: string, err: unknown) {
 
 async function groupExists(id: number | null) {
   if (id == null) return true;
-  const rows = await getDb().select({ id: customerGroups.id }).from(customerGroups).where(eq(customerGroups.id, id));
+  const rows = await (await getDb()).select({ id: customerGroups.id }).from(customerGroups).where(eq(customerGroups.id, id));
   return rows.length > 0;
 }
 
 async function priceListExists(id: number | null) {
   if (id == null) return true;
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ id: priceLists.id })
     .from(priceLists)
     .where(and(eq(priceLists.id, id), isNull(priceLists.deletedAt)));
@@ -52,7 +52,7 @@ async function priceListExists(id: number | null) {
 }
 
 async function groupNameTaken(name: string, exceptId: number | null) {
-  const rows = await getDb()
+  const rows = await (await getDb())
     .select({ id: customerGroups.id })
     .from(customerGroups)
     .where(
@@ -72,7 +72,7 @@ async function groupNameTaken(name: string, exceptId: number | null) {
 export async function saveCustomer(id: number | null, _prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireUser();
   if (id != null && !idSchema.safeParse(id).success) return { error: "Invalid customer" };
-  const db = getDb();
+  const db = await getDb();
   let savedId: number;
 
   try {
@@ -128,7 +128,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export async function deleteCustomer(id: number): Promise<DeleteCustomerState> {
   if (!isOwner(await requireUser())) return { error: "Only the owner can delete customers." };
   if (!idSchema.safeParse(id).success) return { error: "Invalid customer" };
-  const db = getDb();
+  const db = await getDb();
   try {
     const [[inv], [pay], [cn], [docs], [rec]] = await db.batch([
       db.select({ n: count() }).from(invoices).where(eq(invoices.customerId, id)),
@@ -165,7 +165,7 @@ export async function deactivateCustomer(id: number): Promise<ActionState> {
   if (!isOwner(await requireUser())) return { error: "Only the owner can do this." };
   if (!idSchema.safeParse(id).success) return { error: "Invalid customer" };
   try {
-    const done = await getDb()
+    const done = await (await getDb())
       .update(customers)
       .set({ active: false })
       .where(eq(customers.id, id))
@@ -190,7 +190,7 @@ export async function createGroup(_prev: ActionState, formData: FormData): Promi
   try {
     if (await groupNameTaken(parsed.data.name, null)) return { error: "A group with this name already exists" };
     if (!(await priceListExists(parsed.data.priceListId))) return { error: "Price list not found" };
-    await getDb().insert(customerGroups).values(parsed.data);
+    await (await getDb()).insert(customerGroups).values(parsed.data);
   } catch (err) {
     logError("createGroup", err);
     return { error: FAILED };
@@ -207,7 +207,7 @@ export async function updateGroup(id: number, _prev: ActionState, formData: Form
   try {
     if (await groupNameTaken(parsed.data.name, id)) return { error: "A group with this name already exists" };
     if (!(await priceListExists(parsed.data.priceListId))) return { error: "Price list not found" };
-    const updated = await getDb()
+    const updated = await (await getDb())
       .update(customerGroups)
       .set(parsed.data)
       .where(eq(customerGroups.id, id))
@@ -225,7 +225,7 @@ export async function updateGroup(id: number, _prev: ActionState, formData: Form
 export async function deleteGroup(id: number): Promise<ActionState> {
   await requireUser();
   if (!idSchema.safeParse(id).success) return { error: "Invalid group" };
-  const db = getDb();
+  const db = await getDb();
   try {
     const used = await db.select({ id: customers.id }).from(customers).where(eq(customers.groupId, id)).limit(1);
     if (used.length > 0) return { error: "Move the customers out of this group first" };

@@ -18,7 +18,7 @@ export const WITHDRAWALS_KEY = "profit_share_withdrawals";
 
 /** The expenses set for the partners. No auth check: callers must check for the owner. */
 export async function loadShareExpenses(): Promise<ShareExpense[]> {
-  const [row] = await getDb()
+  const [row] = await (await getDb())
     .select({ value: settings.value })
     .from(settings)
     .where(eq(settings.key, SHARE_EXPENSES_KEY));
@@ -27,7 +27,7 @@ export async function loadShareExpenses(): Promise<ShareExpense[]> {
 
 /** Every withdrawal marked. No auth check: callers must check for the owner. */
 async function loadWithdrawals(): Promise<Withdrawal[]> {
-  const [row] = await getDb().select({ value: settings.value }).from(settings).where(eq(settings.key, WITHDRAWALS_KEY));
+  const [row] = await (await getDb()).select({ value: settings.value }).from(settings).where(eq(settings.key, WITHDRAWALS_KEY));
   return readWithdrawals(row?.value);
 }
 

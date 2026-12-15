@@ -28,7 +28,7 @@ export async function createField(entity: unknown, _prev: ActionState, formData:
   if (!kind.success) return { error: "Invalid field" };
   const parsed = newFieldSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  const db = getDb();
+  const db = await getDb();
   try {
     const [{ last }] = await db
       .select({ last: max(customFields.sort) })
@@ -56,7 +56,7 @@ export async function updateField(
   const parsed = editFieldSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   try {
-    const updated = await getDb()
+    const updated = await (await getDb())
       .update(customFields)
       .set(parsed.data)
       .where(and(eq(customFields.id, id), eq(customFields.entity, kind.data)))

@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
   outputFileTracingIncludes: {
     "/invoices/*/pdf": ["./node_modules/@sparticuz/chromium/bin/**", "./src/server/pdf-fonts/**"],
+    // A new business's database is set up from the migration files.
+    "/businesses": ["./drizzle/**"],
   },
   experimental: {
     // Bill scans upload one photo or PDF (up to 4 MB) through a server action.

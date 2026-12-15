@@ -39,7 +39,7 @@ export const getReminders = cache(async () => {
   const [late, recurring, stockRows] = await Promise.all([
     isOwner(user) ? loadLatePayers(today, days) : null,
     loadDueRecurring(today),
-    getDb()
+    (await getDb())
       .select({ count: sql<number>`count(*)`.mapWith(Number) })
       .from(products)
       .where(lowStockWhere(business.defaultMinStock)),
