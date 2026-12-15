@@ -58,3 +58,16 @@ describe("parseProduct", () => {
     expect(parseProduct({ ...base, categoryId: "new", newGroup: "ENGINE" }).error).toMatch(/name of the new/);
   });
 });
+
+describe("packet weight", () => {
+  it("keeps whole grams and treats empty as no weight", () => {
+    expect(parseProduct({ ...base, weightGrams: "250" }).value?.weightGrams).toBe(250);
+    expect(parseProduct({ ...base, weightGrams: "" }).value?.weightGrams).toBeNull();
+    expect(parseProduct(base).value?.weightGrams).toBeNull();
+  });
+
+  it("rejects parts of a gram and zero", () => {
+    expect(parseProduct({ ...base, weightGrams: "2.5" }).error).toBe("Packet weight must be whole grams");
+    expect(parseProduct({ ...base, weightGrams: "0" }).error).toBe("Packet weight must be more than 0");
+  });
+});

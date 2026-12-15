@@ -21,16 +21,18 @@ export function CustomerToolbar({ groups, tea = false }: { groups: { id: number;
 
   const group = Number(searchParams.get("group")) || null;
   const inactive = searchParams.get("inactive") === "1";
+  const late = searchParams.get("late") === "1";
   const id = searchParams.get("id");
   const selected = id === "new" ? "new" : Number(id) || null;
 
-  const go = (next: { q?: string; group?: number | null; inactive?: boolean }) =>
+  const go = (next: { q?: string; group?: number | null; inactive?: boolean; late?: boolean }) =>
     startTransition(() =>
       router.replace(
         customersHref({
           q: (next.q ?? value).trim(),
           group: next.group === undefined ? group : next.group,
           inactive: next.inactive ?? inactive,
+          late: next.late ?? late,
           id: selected,
         }),
         { scroll: false },
@@ -85,6 +87,15 @@ export function CustomerToolbar({ groups, tea = false }: { groups: { id: number;
           className="size-5 accent-primary md:size-4"
         />
         Show inactive
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={late}
+          onChange={(e) => go({ late: e.target.checked })}
+          className="size-5 accent-primary md:size-4"
+        />
+        Late only
       </label>
     </div>
   );

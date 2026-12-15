@@ -92,6 +92,8 @@ export const products = pgTable(
     /** Null means "use the default GST rate from settings". */
     gstRate: percent("gst_rate"),
     listPrice: money("list_price"),
+    /** Weight of one packet in grams (tea business), for the kg a shop takes. */
+    weightGrams: integer("weight_grams"),
     /** The part's photo, from `product_photos`; null when it has none. */
     photo: text("photo").references(() => productPhotos.id, { onDelete: "set null" }),
     /** Cached running total of stock_movements; updated in the same transaction. */
@@ -105,6 +107,7 @@ export const products = pgTable(
     index("products_category_idx").on(t.categoryId),
     check("products_gst_rate_check", sql`${t.gstRate} IS NULL OR ${t.gstRate} BETWEEN 0 AND 100`),
     check("products_list_price_check", sql`${t.listPrice} IS NULL OR ${t.listPrice} >= 0`),
+    check("products_weight_check", sql`${t.weightGrams} IS NULL OR ${t.weightGrams} > 0`),
   ],
 );
 

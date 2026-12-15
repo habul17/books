@@ -1,6 +1,8 @@
 import {
   ChevronRightIcon,
   CircleArrowDownIcon,
+  ClockAlertIcon,
+  MapPinIcon,
   type LucideIcon,
   PackageIcon,
   PlusIcon,
@@ -22,6 +24,9 @@ import { customersHref } from "@/lib/customers/href";
 import { formatMoney, formatQty } from "@/lib/format";
 import { getHomeDashboard, type HomeDashboard } from "@/server/home";
 import { getReminders } from "@/server/reminders";
+import { customerWords } from "@/lib/customer-words";
+import { requireUser } from "@/server/auth";
+import { areaSummary, lateSummary } from "@/server/customers";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -39,8 +44,21 @@ interface Reminder {
 
 /** What needs attention today, one tappable line each; nothing is shown when all is well. */
 async function Reminders() {
-  const { late, lateAmount, lowStock, days, recurring } = await getReminders();
+  const [{ late, lateAmount, lowStock, days, recurring }, pastDue, me] = await Promise.all([
+    getReminders(),
+    lateSummary(),
+    requireUser(),
+  ]);
+  const words = customerWords(me.business.kind);
   const items: Reminder[] = [];
+  if (pastDue.count > 0) {
+    items.push({
+      icon: ClockAlertIcon,
+      text: `${plural(pastDue.count, words.lower)} past their due date`,
+      value: formatMoney(pastDue.amount),
+      href: customersHref({ late: true }),
+    });
+  }
   if (late && late.length > 0) {
     items.push({
       icon: UsersIcon,
@@ -406,18 +424,50 @@ function DashboardSkeleton() {
   );
 }
 
+function NewCustomerLink({ label }: { label: string }) {
+  return (
+    <Link href={customersHref({ id: "new" })} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-full")}>
+      <UserPlusIcon /> {label}
+    </Link>
+  );
+}
+
+/** "New customer", or "New shop" in a tea business. */
+async function NewCustomerButton() {
+  return <NewCustomerLink label={`New ${customerWords((await requireUser()).business.kind).lower}`} />;
+}
+
+/** Tea business: how many shops each area has and what they owe. Tap an area to list its shops. */
+async function Areas() {
+  const me = await requireUser();
+  if (me.business.kind !== "tea") return null;
+  const areas = await areaSummary();
+  if (areas.length === 0) return null;
+  return (
+    <Section title="Areas" note={plural(areas.reduce((n, a) => n + a.shops, 0), "shop")}>
+      <Rows
+        rows={areas.map((a) => ({
+          icon: <MapPinIcon className="size-5 shrink-0 text-muted-foreground" aria-hidden />,
+          label: a.area ?? "No area",
+          note: `${plural(a.shops, "shop")}${a.late > 0 ? ` · ${a.late} late` : ""}`,
+          value: a.due > 0 ? formatMoney(a.due) : "Settled",
+          negative: a.late > 0,
+          href: a.area ? customersHref({ q: a.area }) : "/customers",
+        }))}
+      />
+    </Section>
+  );
+}
+
 export default function HomePage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 sm:gap-10">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
         <h1 className="px-1 text-[2.125rem] leading-tight font-bold tracking-tight max-md:sr-only">Home</h1>
         <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:grow">
-          <Link
-            href={customersHref({ id: "new" })}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-full")}
-          >
-            <UserPlusIcon /> New customer
-          </Link>
+          <Suspense fallback={<NewCustomerLink label="New" />}>
+            <NewCustomerButton />
+          </Suspense>
           <Link href="/payments/new" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "rounded-full")}>
             <CircleArrowDownIcon /> Receive payment
           </Link>
@@ -431,6 +481,9 @@ export default function HomePage() {
       </div>
       <Suspense fallback={null}>
         <Reminders />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Areas />
       </Suspense>
       <Suspense fallback={<DashboardSkeleton />}>
         <Dashboard />

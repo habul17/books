@@ -39,6 +39,8 @@ export async function saveSalesDoc(kind: SalesDocKind, id: number | null, input:
   if (id != null && !idSchema.safeParse(id).success) return { error: "Not found." };
   const parsed = parseSalesDocInput(input);
   if (parsed.error !== undefined) return { error: parsed.error };
+  // A business without GST never bills tax, whatever the browser sent.
+  if (user.business.gstMode === "non_gst") parsed.value.nonGst = true;
 
   let savedId: number;
   try {

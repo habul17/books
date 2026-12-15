@@ -50,6 +50,8 @@ export interface CustomerFilters {
   query: string;
   showInactive: boolean;
   groupId: number | null;
+  /** Only those past their next due date with money owed. */
+  lateOnly?: boolean;
 }
 
 /**
@@ -68,6 +70,7 @@ export async function searchCustomers(filters: CustomerFilters, limit = CUSTOMER
   const conditions: (SQL | undefined)[] = [
     filters.showInactive ? undefined : eq(customers.active, true),
     filters.groupId ? eq(customers.groupId, filters.groupId) : undefined,
+    filters.lateOnly ? sql`${daysLate} > 0` : undefined,
   ];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
@@ -224,3 +227,38 @@ export async function getCustomerOptions() {
 }
 
 export type CustomerOptions = Awaited<ReturnType<typeof getCustomerOptions>>;
+
+/** Customers past their next due date with money owed: how many, and how much they owe. */
+export async function lateSummary() {
+  await requireUser();
+  const db = await getDb();
+  const [row] = await db
+    .select({
+      count: count(),
+      amount: sql<number>`coalesce(sum(${balance}), 0)`.mapWith(Number),
+    })
+    .from(customers)
+    .where(and(eq(customers.active, true), sql`${daysLate} > 0`));
+  return { count: row?.count ?? 0, amount: Math.round((row?.amount ?? 0) * 100) / 100 };
+}
+
+/**
+ * Active customers per area: how many, and the money still to come from them.
+ * Areas spelt with different capitals count as one; the busiest area comes first.
+ */
+export async function areaSummary() {
+  await requireUser();
+  const db = await getDb();
+  const rows = await db
+    .select({
+      area: sql<string | null>`min(${customers.area})`,
+      shops: count(),
+      due: sql<number>`coalesce(sum(greatest(${balance}, 0)), 0)`.mapWith(Number),
+      late: sql<number>`count(*) FILTER (WHERE ${daysLate} > 0)`.mapWith(Number),
+    })
+    .from(customers)
+    .where(eq(customers.active, true))
+    .groupBy(sql`lower(${customers.area})`)
+    .orderBy(sql`count(*) desc`, sql`lower(min(${customers.area})) nulls last`);
+  return rows.map((r) => ({ ...r, due: Math.round(r.due * 100) / 100 }));
+}

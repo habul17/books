@@ -32,6 +32,8 @@ export async function saveInvoice(id: number | null, input: unknown): Promise<Ac
   if (id != null && !idSchema.safeParse(id).success) return { error: "Invoice not found." };
   const parsed = parseInvoiceInput(input);
   if (parsed.error !== undefined) return { error: parsed.error };
+  // A business without GST never bills tax, whatever the browser sent.
+  if (user.business.gstMode === "non_gst") parsed.value.nonGst = true;
 
   let savedId: number;
   try {

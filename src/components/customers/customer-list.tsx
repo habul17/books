@@ -34,7 +34,7 @@ export async function CustomerList({
   const { total, toReceive, items, areas } = await searchCustomers(filters);
   const words = customerWords(kind);
   const link = (id: number) =>
-    customersHref({ q: filters.query, group: filters.groupId, inactive: filters.showInactive, id });
+    customersHref({ q: filters.query, group: filters.groupId, inactive: filters.showInactive, late: filters.lateOnly, id });
 
   return (
     <section aria-label={words.plural} className="flex flex-col gap-3">

@@ -25,6 +25,7 @@ import { WhatsAppButton } from "@/components/whatsapp/whatsapp-button";
 import { billScanReady } from "@/server/bill-scan";
 import { dataKey } from "@/lib/data-key";
 import { customerWords } from "@/lib/customer-words";
+import { getShopKg } from "@/server/shop-kg";
 
 /**
  * The glass card every panel sits in. `data-customer-panel` lets the page hide its header and
@@ -114,6 +115,7 @@ export async function CustomerPanel({ id, backHref, editHref }: { id: number; ba
     customerPending(id),
   ]);
   if (!c) return <NotFound backHref={backHref} />;
+  const kg = options.kind === "tea" ? await getShopKg(c.id) : null;
   const extras = shownExtra(options.fields, c.extra);
   const settled = Math.abs(c.balance) < 0.005;
   const address = [c.address, [c.city, c.pincode].filter(Boolean).join(" - ")].filter(Boolean).join("\n");
@@ -244,6 +246,8 @@ export async function CustomerPanel({ id, backHref, editHref }: { id: number; ba
           </Link>
         </div>
       </div>
+
+      {kg && <TeaTaken kg={kg} />}
 
       {/* Always shown, so there is a clear place to jot down how this customer likes to deal. */}
       <section className="flex flex-col gap-2">
@@ -388,5 +392,44 @@ export function CustomerPanelSkeleton() {
       <Skeleton className="h-36 rounded-3xl" />
       <Skeleton className="h-40 rounded-3xl" />
     </div>
+  );
+}
+
+const formatKg = (kg: number) => `${kg.toLocaleString("en-IN", { maximumFractionDigits: 3 })} kg`;
+
+/** "2026-12" → "Dec 2026". */
+const monthName = (month: string) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Tea a shop has taken: this month, in all, and month by month. */
+function TeaTaken({ kg }: { kg: Awaited<ReturnType<typeof getShopKg>> }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="px-1 font-semibold">Tea taken</h3>
+      <div className={cn(GROUP, "flex flex-col gap-4 p-4 sm:p-5")}>
+        <dl className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs text-muted-foreground">This month</dt>
+            <dd className="text-xl font-semibold tabular-nums">{formatKg(kg.thisMonth)}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs text-muted-foreground">In all</dt>
+            <dd className="text-xl font-semibold tabular-nums">{formatKg(kg.total)}</dd>
+          </div>
+        </dl>
+        {kg.months.length > 0 ? (
+          <ul className="divide-y divide-foreground/[0.07] text-sm">
+            {kg.months.map((m) => (
+              <li key={m.month} className="flex justify-between py-2">
+                <span>{monthName(m.month)}</span>
+                <span className="tabular-nums">{formatKg(m.kg)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No tea on bills yet. Give each packet size its weight in Items.</p>
+        )}
+      </div>
+    </section>
   );
 }

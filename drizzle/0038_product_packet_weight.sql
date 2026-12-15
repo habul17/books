@@ -1,0 +1,2 @@
+ALTER TABLE "products" ADD COLUMN "weight_grams" integer;--> statement-breakpoint
+ALTER TABLE "products" ADD CONSTRAINT "products_weight_check" CHECK ("products"."weight_grams" IS NULL OR "products"."weight_grams" > 0);

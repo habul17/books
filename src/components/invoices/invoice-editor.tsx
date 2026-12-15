@@ -182,7 +182,7 @@ export function InvoiceEditor({
   const [priceListId, setPriceListId] = useState(initial.priceListId);
   // null follows the customer's state; "" is a sale to another state whose state is not chosen yet.
   const [supply, setSupply] = useState(initial.placeOfSupply);
-  const [nonGst, setNonGst] = useState(initial.nonGst ?? false);
+  const [nonGst, setNonGst] = useState(options.alwaysNonGst || (initial.nonGst ?? false));
   // Non-GST bills are priced by a markup typed here instead of a price list.
   const [markup, setMarkup] = useState("");
   const markupPct = (() => {
@@ -617,6 +617,9 @@ export function InvoiceEditor({
             )}
             <div className="col-span-2 flex flex-col gap-1.5">
               <Label id="inv-tax-label">GST</Label>
+              {options.alwaysNonGst ? (
+                <p className="text-sm text-muted-foreground">No GST in this business.</p>
+              ) : (
               <label className="flex items-start gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -635,6 +638,7 @@ export function InvoiceEditor({
                   <span className="block text-xs text-muted-foreground">No tax on this {doc?.noun ?? "bill"}; it prints without tax columns.</span>
                 </span>
               </label>
+              )}
               {!nonGst && (
               <>
               <div

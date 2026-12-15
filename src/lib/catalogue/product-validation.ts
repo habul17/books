@@ -71,6 +71,16 @@ const productSchema = z.object({
       .refine((r) => r == null || (GST_RATES as readonly number[]).includes(r), "Choose a GST % from the list"),
   ),
   listPrice: optionalMoney("Selling price", 0),
+  /** Packet weight in grams; empty when the item is not sold by weight. */
+  weightGrams: z.preprocess(
+    (v) => (v === "" || v == null ? null : Number(String(v).trim())),
+    z
+      .number({ error: "Packet weight must be whole grams" })
+      .int("Packet weight must be whole grams")
+      .positive("Packet weight must be more than 0")
+      .max(100_000, "Packet weight can be at most 100000 grams")
+      .nullable(),
+  ),
   purchasePrice: optionalMoney("Purchase price", 0),
   minStock: z.unknown(),
   active: checkbox,
@@ -79,7 +89,7 @@ const productSchema = z.object({
 /** Checks the add/edit part form. */
 export function parseProduct(form: Record<string, unknown>) {
   // Boxes left out of the form count as empty.
-  const parsed = productSchema.safeParse({ listPrice: "", purchasePrice: "", minStock: "", newGroup: "", newCategory: "", ...form });
+  const parsed = productSchema.safeParse({ listPrice: "", purchasePrice: "", minStock: "", weightGrams: "", newGroup: "", newCategory: "", ...form });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the form" } as const;
   const minStock = parseMinStock(parsed.data.minStock);
   if (minStock.error !== undefined) return { error: minStock.error } as const;

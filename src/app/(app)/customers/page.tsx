@@ -36,6 +36,7 @@ function readParams(params: Params) {
     filters: {
       query: first(params.q).slice(0, 200),
       showInactive: first(params.inactive) === "1",
+      lateOnly: first(params.late) === "1",
       groupId: Number.isSafeInteger(groupId) && groupId > 0 ? groupId : null,
     },
     id,
@@ -59,7 +60,7 @@ async function List({ searchParams }: { searchParams: Promise<Params> }) {
 
 async function Panel({ searchParams }: { searchParams: Promise<Params> }) {
   const { filters, id, edit } = readParams(await searchParams);
-  const listParams = { q: filters.query, group: filters.groupId, inactive: filters.showInactive };
+  const listParams = { q: filters.query, group: filters.groupId, inactive: filters.showInactive, late: filters.lateOnly };
   const backHref = customersHref(listParams);
 
   if (id === "new") return <NewCustomerPanel backHref={backHref} />;

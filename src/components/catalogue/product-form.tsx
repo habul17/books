@@ -161,12 +161,30 @@ export function ProductForm({
           {p && <input type="hidden" name="purchasePriceWas" value={p.purchasePrice ?? ""} />}
         </Field>
         <Field
-          label="MRP / list price (₹)"
+          label={options.tea ? "Selling price (₹)" : "MRP / list price (₹)"}
           htmlFor="p-list"
-          hint="Optional. Used only by price lists that start from MRP, and on bills with no price list."
+          hint={
+            options.tea
+              ? "The price of one packet. Every shop gets this price on its bills."
+              : "Optional. Used only by price lists that start from MRP, and on bills with no price list."
+          }
         >
           <Input id="p-list" name="listPrice" inputMode="decimal" defaultValue={p?.listPrice ?? ""} placeholder="0.00" />
         </Field>
+        {options.tea && (
+          <Field label="Packet weight (grams)" htmlFor="p-weight" hint="Like 250 for a 250 g packet. Used to count the kg each shop takes.">
+            <Input
+              id="p-weight"
+              name="weightGrams"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              step={1}
+              defaultValue={p?.weightGrams ?? ""}
+              placeholder="e.g. 250"
+            />
+          </Field>
+        )}
         <Field label="Min stock" htmlFor="p-min" hint={
             <>
               When stock falls to this number, the part shows on the Low stock report. Leave it empty for no warning.

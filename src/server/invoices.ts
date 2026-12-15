@@ -197,7 +197,7 @@ export type InvoiceDetail = NonNullable<Awaited<ReturnType<typeof getInvoice>>>;
 /** What the invoice editor needs besides the invoice itself. */
 export async function getEditorOptions() {
   await connection(); // Always read live data; never prerender at build time.
-  await requireUser();
+  const me = await requireUser();
   const db = await getDb();
   const [business, fields, lists] = await Promise.all([
     loadBusiness(db),
@@ -214,6 +214,8 @@ export async function getEditorOptions() {
     defaultGstRate: business.defaultGstRate,
     defaultPriceListId: business.defaultPriceListId,
     allowWalkIn: business.allowWalkIn,
+    /** The business has no GST: every bill is a non-GST supply and the choice is hidden. */
+    alwaysNonGst: me.business.gstMode === "non_gst",
     /** Reading orders from photos is set up. */
     scanReady: billScanReady(),
     priceLists: lists,

@@ -86,6 +86,7 @@ async function prepare(tx: Tx, input: ProductInput, id: number | null) {
     unit: input.unit,
     gstRate: input.gstRate,
     listPrice: input.listPrice,
+    weightGrams: input.weightGrams,
     minStock: input.minStock,
   };
 }

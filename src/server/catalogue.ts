@@ -212,6 +212,7 @@ export async function getProduct(id: number) {
         unit: products.unit,
         gstRate: products.gstRate,
         listPrice: products.listPrice,
+        weightGrams: products.weightGrams,
         photo: products.photo,
         stockQty: products.stockQty,
         minStock: products.minStock,
@@ -371,7 +372,7 @@ export type ProductDetail = NonNullable<Awaited<ReturnType<typeof getProduct>>>;
 /** Choices for the add/edit part form: brands, categories under their main group, and units in use. */
 export async function getProductFormOptions() {
   await connection();
-  await requireUser();
+  const me = await requireUser();
   const db = await getDb();
   const [brandRows, categoryRows, unitRows] = await db.batch([
     db.select({ name: brands.name }).from(brands).orderBy(asc(brands.name)),
@@ -391,6 +392,8 @@ export async function getProductFormOptions() {
     brands: brandRows.map((b) => b.name),
     categoryGroups,
     units: [...new Set(["Nos", ...unitRows.map((u) => u.unit)])],
+    /** Tea business: each packet size has a weight, and one selling price for every shop. */
+    tea: me.business.kind === "tea",
   };
 }
 
