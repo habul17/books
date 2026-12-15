@@ -7,12 +7,13 @@ import { OwnerGate } from "@/components/layout/owner-gate";
 import { ShareExpenseForm } from "@/components/profit-share/expense-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayInIndia } from "@/server/invoice-writes";
+import { loadPartners } from "@/server/profit-share";
 
 export const metadata: Metadata = { title: "New expense from profit" };
 
 async function Form() {
   await connection(); // Today's date must be read per request, not at build time.
-  return <ShareExpenseForm today={todayInIndia()} />;
+  return <ShareExpenseForm today={todayInIndia()} partners={await loadPartners()} />;
 }
 
 export default function NewShareExpensePage() {

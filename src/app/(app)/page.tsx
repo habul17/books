@@ -178,7 +178,7 @@ function Earned({ f }: { f: Figures }) {
         figures={f.earned}
         share={f.earned}
         href="/profit-share"
-        footer={<CardLink href="/profit-share#expenses">Set expenses for Ashi and Dad</CardLink>}
+        footer={<CardLink href="/profit-share#expenses">Set partners&apos; expenses</CardLink>}
       />
     </Section>
   );

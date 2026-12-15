@@ -21,7 +21,7 @@ import { isOwner, requireUser } from "@/server/auth";
 
 import { todayInIndia } from "./invoice-writes";
 import { profitReceived } from "./profit-received";
-import { loadShareExpenses } from "./profit-share";
+import { loadPartners, loadShareExpenses } from "./profit-share";
 import { arAging } from "./receivables";
 import {
   gstSummary,
@@ -233,7 +233,7 @@ async function partPhotos(ids: number[]) {
 
 async function ownerFigures(today: string) {
   const { current, previous } = monthPeriods(today);
-  const [sales, now, before, profitNow, profitBefore, owed, owing, due, money, gst, items, buyers, earned, shareExpenses] =
+  const [sales, now, before, profitNow, profitBefore, owed, owing, due, money, gst, items, buyers, earned, shareExpenses, partners] =
     await Promise.all([
     salesFigures(today, lastMonths(today, 6)),
     monthFigures(current),
@@ -249,6 +249,7 @@ async function ownerFigures(today: string) {
     salesByCustomer(current),
     profitReceived(current),
     loadShareExpenses(),
+    loadPartners(),
   ]);
   const gstOf = (t: { cgst: number; sgst: number; igst: number }) => round2(t.cgst + t.sgst + t.igst);
   const topParts = items.items
@@ -269,8 +270,8 @@ async function ownerFigures(today: string) {
       gross: profitNow.gross,
       before: { ...before, profit: profitBefore.net },
     },
-    /** Profit from money received this month, shared half and half between the partners, less their expenses. */
-    earned: { ...earned.total, ...shareProfit(earned.total.profit, shareExpenses, current.from, current.to) },
+    /** Profit from money received this month, shared between the partners by their %, less their expenses. */
+    earned: { ...earned.total, ...shareProfit(earned.total.profit, shareExpenses, current.from, current.to, partners), partners },
     receivable: {
       total: owed.total,
       customers: owed.rows.length,

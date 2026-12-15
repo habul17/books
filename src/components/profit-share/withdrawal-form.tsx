@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { formatMoney } from "@/lib/format";
-import { PARTNER_NAMES, PARTNERS, type Partner, type ShareExpense } from "@/lib/profit-share/share";
+import { amountFor, partnerName, type Partner, type PartnerDef, type ShareExpense } from "@/lib/profit-share/share";
 import { MAX_NOTE, monthName, PAID_BY, PAID_BY_LABELS, type Withdrawal } from "@/lib/profit-share/withdrawals";
 
 /** Marks money a partner took out, as their profit or for an expense set from profit, or changes one. */
@@ -19,7 +19,9 @@ export function WithdrawalForm({
   expenses,
   today,
   left,
+  partners,
 }: {
+  partners: PartnerDef[];
   /** What each partner has left of each recent month's profit, by YYYY-MM. */
   left: Record<string, Record<Partner, number>>;
   withdrawal?: Withdrawal;
@@ -52,14 +54,14 @@ export function WithdrawalForm({
     const form = new FormData(e.currentTarget);
     const forMonth = String(form.get("forMonth") ?? "");
     setPick({
-      partner: PARTNERS.find((x) => x === form.get("partner")),
+      partner: partners.find((x) => x.id === form.get("partner"))?.id,
       month: forMonth || String(form.get("date") ?? today).slice(0, 7),
       forExpense: Boolean(form.get("expenseId")),
     });
     if (field !== "expenseId" && field !== "partner") return;
     const expense = expenses.find((x) => x.id === form.get("expenseId"));
-    const p = PARTNERS.find((x) => x === form.get("partner"));
-    if (expense && p && expense[p] > 0 && amountRef.current) amountRef.current.value = String(expense[p]);
+    const p = partners.find((x) => x.id === form.get("partner"))?.id;
+    if (expense && p && amountFor(expense, p) > 0 && amountRef.current) amountRef.current.value = String(amountFor(expense, p));
   };
 
   return (
@@ -68,13 +70,13 @@ export function WithdrawalForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Who took it?</legend>
         <div className="grid grid-cols-2 gap-3">
-          {PARTNERS.map((p) => (
+          {partners.map(({ id: p, name }) => (
             <label
               key={p}
               className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-foreground/10 px-4 py-2.5 font-medium has-checked:border-tint has-checked:bg-tint/10"
             >
-              <input type="radio" name="partner" value={p} required defaultChecked={who === p} />
-              {PARTNER_NAMES[p]}
+              <input type="radio" name="partner" value={p} required defaultChecked={who === p || partners.length === 1} />
+              {name}
             </label>
           ))}
         </div>
@@ -90,7 +92,10 @@ export function WithdrawalForm({
             <NativeSelectOption value="">Their profit</NativeSelectOption>
             {expenses.map((x) => (
               <NativeSelectOption key={x.id} value={x.id}>
-                {`${x.name} (${PARTNERS.filter((p) => x[p] > 0).map((p) => `${PARTNER_NAMES[p]} ${formatMoney(x[p])}`).join(", ")})`}
+                {`${x.name} (${partners
+                  .filter((p) => amountFor(x, p.id) > 0)
+                  .map((p) => `${p.name} ${formatMoney(amountFor(x, p.id))}`)
+                  .join(", ")})`}
               </NativeSelectOption>
             ))}
           </NativeSelect>
@@ -138,8 +143,8 @@ export function WithdrawalForm({
       {leftNow != null && (
         <p className={leftNow > 0 ? "-mt-2 text-sm text-muted-foreground" : "-mt-2 text-sm text-destructive"} aria-live="polite">
           {leftNow > 0
-            ? `${formatMoney(leftNow)} of ${PARTNER_NAMES[pick.partner!]}'s ${monthName(pick.month)} profit is left to take.`
-            : `Nothing is left of ${PARTNER_NAMES[pick.partner!]}'s ${monthName(pick.month)} profit to take.`}
+            ? `${formatMoney(leftNow)} of ${partnerName(partners, pick.partner!)}'s ${monthName(pick.month)} profit is left to take.`
+            : `Nothing is left of ${partnerName(partners, pick.partner!)}'s ${monthName(pick.month)} profit to take.`}
         </p>
       )}
 

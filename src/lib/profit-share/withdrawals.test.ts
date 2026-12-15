@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_PARTNERS as P } from "./share";
 import { overdrawn, parseWithdrawal, readWithdrawals, withdrawnIn, type Withdrawal } from "./withdrawals";
 
 const w = (over: Partial<Withdrawal> = {}): Withdrawal => ({
@@ -15,17 +16,17 @@ const w = (over: Partial<Withdrawal> = {}): Withdrawal => ({
 
 describe("parseWithdrawal", () => {
   it("reads a filled form", () => {
-    expect(parseWithdrawal({ partner: "ashi", date: "2026-11-05", amount: "₹12,500.50", paidBy: "upi", note: "  rent  " })).toEqual({
+    expect(parseWithdrawal({ partner: "ashi", date: "2026-11-05", amount: "₹12,500.50", paidBy: "upi", note: "  rent  " }, P)).toEqual({
       value: { partner: "ashi", date: "2026-11-05", amount: 12500.5, paidBy: "upi", note: "rent" },
     });
   });
 
   it("rejects a missing partner, a bad date and an empty or zero amount", () => {
-    expect(parseWithdrawal({ partner: "", date: "2026-11-05", amount: "1", paidBy: "cash" }).error).toBeTruthy();
-    expect(parseWithdrawal({ partner: "dad", date: "05-11-2026", amount: "1", paidBy: "cash" }).error).toMatch(/date/);
-    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "", paidBy: "cash" }).error).toMatch(/amount/);
-    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "0", paidBy: "cash" }).error).toMatch(/more than 0/);
-    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "1.234", paidBy: "cash" }).error).toMatch(/decimals/);
+    expect(parseWithdrawal({ partner: "", date: "2026-11-05", amount: "1", paidBy: "cash" }, P).error).toBeTruthy();
+    expect(parseWithdrawal({ partner: "dad", date: "05-11-2026", amount: "1", paidBy: "cash" }, P).error).toMatch(/date/);
+    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "", paidBy: "cash" }, P).error).toMatch(/amount/);
+    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "0", paidBy: "cash" }, P).error).toMatch(/more than 0/);
+    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "1.234", paidBy: "cash" }, P).error).toMatch(/decimals/);
   });
 });
 
@@ -57,7 +58,7 @@ describe("withdrawnIn", () => {
       w({ id: "c", partner: "dad", amount: 2500, expenseId: "rent" }),
     ];
     const r = withdrawnIn(all, "2026-11-01", "2026-11-30");
-    expect(r.taken).toEqual({ ashi: 1000, dad: 0 });
+    expect(r.taken).toEqual({ ashi: 1000 });
     expect(r.forExpense).toEqual({ rent: { ashi: 2500, dad: 2500 } });
   });
 
@@ -73,16 +74,16 @@ describe("withdrawnIn", () => {
 
   it("reads the profit month, dropping it when it is the month taken", () => {
     const base = { partner: "dad", date: "2026-12-02", amount: "5000", paidBy: "cash" };
-    expect(parseWithdrawal({ ...base, forMonth: "2026-11" }).value?.forMonth).toBe("2026-11");
-    expect(parseWithdrawal({ ...base, forMonth: "2026-12" }).value?.forMonth).toBeUndefined();
-    expect(parseWithdrawal({ ...base, forMonth: "" }).value?.forMonth).toBeUndefined();
-    expect(parseWithdrawal({ ...base, forMonth: "2027-01" }).error).toBe("The profit month cannot be after the date taken");
-    expect(parseWithdrawal({ ...base, forMonth: "2026-13" }).error).toBe("Choose a month");
+    expect(parseWithdrawal({ ...base, forMonth: "2026-11" }, P).value?.forMonth).toBe("2026-11");
+    expect(parseWithdrawal({ ...base, forMonth: "2026-12" }, P).value?.forMonth).toBeUndefined();
+    expect(parseWithdrawal({ ...base, forMonth: "" }, P).value?.forMonth).toBeUndefined();
+    expect(parseWithdrawal({ ...base, forMonth: "2027-01" }, P).error).toBe("The profit month cannot be after the date taken");
+    expect(parseWithdrawal({ ...base, forMonth: "2026-13" }, P).error).toBe("Choose a month");
   });
 
   it("reads the expense a withdrawal was for", () => {
-    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "rent" }).value?.expenseId).toBe("rent");
-    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "" }).value?.expenseId).toBeUndefined();
+    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "rent" }, P).value?.expenseId).toBe("rent");
+    expect(parseWithdrawal({ partner: "dad", date: "2026-11-05", amount: "2500", paidBy: "cash", expenseId: "" }, P).value?.expenseId).toBeUndefined();
   });
 });
 
@@ -91,12 +92,12 @@ describe("overdrawn", () => {
   const taken = [w({ id: "a", partner: "dad", amount: 3000, date: "2026-12-02", forMonth: "2026-11" })];
 
   it("allows part of a month's profit, then the rest, but no more", () => {
-    expect(overdrawn({ ...nov, amount: 2000 }, 5000, taken)).toBeNull();
-    expect(overdrawn({ ...nov, amount: 2000.01 }, 5000, taken)).toMatch(/^Only ₹2,000.00 of Dad's November 2026 profit/);
-    expect(overdrawn({ ...nov, amount: 1 }, 3000, taken)).toBe("Nothing is left of Dad's November 2026 profit to take.");
+    expect(overdrawn({ ...nov, amount: 2000 }, 5000, taken, P)).toBeNull();
+    expect(overdrawn({ ...nov, amount: 2000.01 }, 5000, taken, P)).toMatch(/^Only ₹2,000.00 of Dad's November 2026 profit/);
+    expect(overdrawn({ ...nov, amount: 1 }, 3000, taken, P)).toBe("Nothing is left of Dad's November 2026 profit to take.");
   });
 
   it("does not limit money taken for an expense", () => {
-    expect(overdrawn({ ...nov, amount: 9000, expenseId: "rent" }, 0, taken)).toBeNull();
+    expect(overdrawn({ ...nov, amount: 9000, expenseId: "rent" }, 0, taken, P)).toBeNull();
   });
 });

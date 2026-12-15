@@ -9,7 +9,7 @@ import { DeleteShareExpenseButton } from "@/components/profit-share/delete-expen
 import { ShareExpenseForm } from "@/components/profit-share/expense-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { todayInIndia } from "@/server/invoice-writes";
-import { getShareExpense } from "@/server/profit-share";
+import { getShareExpense, loadPartners } from "@/server/profit-share";
 import { dataKey } from "@/lib/data-key";
 
 export const metadata: Metadata = { title: "Change expense from profit" };
@@ -17,11 +17,11 @@ export const metadata: Metadata = { title: "Change expense from profit" };
 async function Form({ params }: { params: PageProps<"/profit-share/[id]/edit">["params"] }) {
   await connection();
   const { id } = await params;
-  const expense = await getShareExpense(id);
+  const [expense, partners] = await Promise.all([getShareExpense(id), loadPartners()]);
   if (!expense) notFound();
   return (
     <>
-      <ShareExpenseForm key={dataKey(expense)} expense={expense} today={todayInIndia()} />
+      <ShareExpenseForm key={dataKey(expense)} expense={expense} today={todayInIndia()} partners={partners} />
       <div className="border-t pt-4">
         <DeleteShareExpenseButton id={expense.id} />
       </div>

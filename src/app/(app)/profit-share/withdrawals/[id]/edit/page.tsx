@@ -11,7 +11,7 @@ import { WithdrawalForm } from "@/components/profit-share/withdrawal-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { dataKey } from "@/lib/data-key";
 import { todayInIndia } from "@/server/invoice-writes";
-import { getWithdrawal, leftToTake, loadShareExpenses } from "@/server/profit-share";
+import { getWithdrawal, leftToTake, loadPartners, loadShareExpenses } from "@/server/profit-share";
 
 export const metadata: Metadata = { title: "Change withdrawal" };
 
@@ -26,6 +26,7 @@ async function Form({ params }: { params: PageProps<"/profit-share/withdrawals/[
         key={dataKey(withdrawal)}
         withdrawal={withdrawal}
         expenses={await loadShareExpenses()}
+        partners={await loadPartners()}
         today={todayInIndia()}
         left={await leftToTake(todayInIndia(), withdrawal.id)}
       />

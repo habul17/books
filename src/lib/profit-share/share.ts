@@ -1,15 +1,42 @@
-// Profit from money received is shared half and half between the two partners.
-// The owner can set expenses that come off a partner's half: every month (from a
-// start date, until an end date or for good) or once (on one date).
+// Profit from money received is shared between the partners, each by their %.
+// The owner sets who the partners are and their %, and can set expenses that come
+// off a partner's share: every month (from a start date, until an end date or for
+// good) or once (on one date).
 
 import { z } from "zod";
 
 import { formatDate } from "@/lib/format";
 import { PAYMENT_MAX } from "@/lib/payments/validation";
 
-export const PARTNERS = ["ashi", "dad"] as const;
-export type Partner = (typeof PARTNERS)[number];
-export const PARTNER_NAMES: Record<Partner, string> = { ashi: "Ashi", dad: "Dad" };
+/** A partner's id: kept when the name changes, so their history stays theirs. */
+export type Partner = string;
+
+export interface PartnerDef {
+  id: Partner;
+  name: string;
+  /** Their part of the profit, in %. All partners add up to 100. */
+  pct: number;
+}
+
+/** The partners until the owner sets them: the main business's two, half each. */
+export const DEFAULT_PARTNERS: PartnerDef[] = [
+  { id: "ashi", name: "Ashi", pct: 50 },
+  { id: "dad", name: "Dad", pct: 50 },
+];
+/** Any other business (like tea) starts with Dad alone. */
+export const OTHER_BUSINESS_PARTNERS: PartnerDef[] = [{ id: "dad", name: "Dad", pct: 100 }];
+export const MAX_PARTNERS = 6;
+export const PARTNER_ID = /^[a-z0-9-]{1,40}$/;
+
+/** A partner's name; someone removed from the list keeps a plain label. */
+export const partnerName = (partners: PartnerDef[], id: Partner) =>
+  partners.find((p) => p.id === id)?.name ?? "Removed partner";
+
+/** "Ashi and Dad", "A, B and C". */
+export const partnerList = (partners: PartnerDef[], joiner = "and") => {
+  const names = partners.map((p) => p.name);
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${joiner} ${names.at(-1)}`;
+};
 
 export const REPEATS = ["monthly", "once"] as const;
 export type Repeat = (typeof REPEATS)[number];
@@ -22,9 +49,8 @@ export const MAX_NAME = 60;
 export interface ShareExpenseInput {
   /** What it is for, e.g. "Shop rent". */
   name: string;
-  /** Taken from each partner's half every time the expense comes off. */
-  ashi: number;
-  dad: number;
+  /** Taken from each partner's share every time the expense comes off, by partner id. */
+  amounts: Record<Partner, number>;
   repeat: Repeat;
   /** The first (or only) day it comes off. */
   start: string;
@@ -62,8 +88,13 @@ export function expenseDates(e: Pick<ShareExpense, "repeat" | "start" | "end">, 
   return out;
 }
 
+/** What an expense takes from one partner (0 when none). */
+export const amountFor = (e: Pick<ShareExpense, "amounts">, id: Partner) => e.amounts[id] ?? 0;
+
 export interface PartnerShare {
-  /** Half of the profit. */
+  /** Their % of the profit. */
+  pct: number;
+  /** Their part of the profit. */
   share: number;
   /** The partner's expenses that came off in the period. */
   expenses: number;
@@ -71,29 +102,41 @@ export interface PartnerShare {
   final: number;
 }
 
-export interface ProfitShare extends Record<Partner, PartnerShare> {
+export interface ProfitShare {
+  /** Each partner's part, by partner id. */
+  shares: Record<Partner, PartnerShare>;
   /** How many times each expense came off in the period, by expense id. Expenses that did not are left out. */
   counted: Record<string, number>;
 }
 
-/** Splits the profit half and half, then takes off each partner's expenses that fall in the period. */
-export function shareProfit(profit: number, expenses: ShareExpense[], from: string, to: string): ProfitShare {
-  const half = round2(profit / 2);
-  const shares: Record<Partner, number> = { ashi: half, dad: round2(profit - half) };
-  const spent: Record<Partner, number> = { ashi: 0, dad: 0 };
+/**
+ * Splits the profit by each partner's %, then takes off their expenses that fall in the period.
+ * The last partner gets what rounding leaves, so the parts always add up to the profit.
+ */
+export function shareProfit(
+  profit: number,
+  expenses: ShareExpense[],
+  from: string,
+  to: string,
+  partners: PartnerDef[],
+): ProfitShare {
   const counted: Record<string, number> = {};
+  const spent: Record<Partner, number> = {};
   for (const e of expenses) {
     const times = expenseDates(e, from, to).length;
     if (times === 0) continue;
     counted[e.id] = times;
-    for (const p of PARTNERS) spent[p] += e[p] * times;
+    for (const p of partners) spent[p.id] = (spent[p.id] ?? 0) + amountFor(e, p.id) * times;
   }
-  const partner = (p: Partner): PartnerShare => ({
-    share: shares[p],
-    expenses: round2(spent[p]),
-    final: round2(shares[p] - spent[p]),
+  const shares: Record<Partner, PartnerShare> = {};
+  let given = 0;
+  partners.forEach((p, i) => {
+    const share = i === partners.length - 1 ? round2(profit - given) : round2((profit * p.pct) / 100);
+    given = round2(given + share);
+    const expenses = round2(spent[p.id] ?? 0);
+    shares[p.id] = { pct: p.pct, share, expenses, final: round2(share - expenses) };
   });
-  return { ashi: partner("ashi"), dad: partner("dad"), counted };
+  return { shares, counted };
 }
 
 /** "Every month from 01-11-2026 to 31-01-2027", "Once, on 05-11-2026": for lists. */
@@ -141,8 +184,6 @@ const inputSchema = z
         .min(1, "Write what the expense is for")
         .max(MAX_NAME, `What it is for can be at most ${MAX_NAME} characters`),
     ),
-    ashi: amount(PARTNER_NAMES.ashi),
-    dad: amount(PARTNER_NAMES.dad),
     repeat: z.enum(REPEATS, { error: "Choose how often it comes off" }),
     start: isoDate("Enter a valid start date"),
     end: z.preprocess(
@@ -152,25 +193,40 @@ const inputSchema = z
   })
   // A one-time expense has a single date.
   .transform((v) => (v.repeat === "once" ? { ...v, end: null } : v))
-  .refine((v) => v.ashi > 0 || v.dad > 0, `Enter an amount for ${PARTNER_NAMES.ashi}, ${PARTNER_NAMES.dad} or both`)
   .refine((v) => v.end == null || v.end >= v.start, "The end date must be on or after the start date");
 
 export type Parsed<T> = { value: T; error?: never } | { error: string; value?: never };
 
-/** Reads the expense form. */
-export function parseShareExpense(form: FormData | Record<string, unknown>): Parsed<ShareExpenseInput> {
+/** The form field holding the amount taken from one partner. */
+export const amountField = (id: Partner) => `amount_${id}`;
+
+/** Reads the expense form: one amount box per partner. */
+export function parseShareExpense(
+  form: FormData | Record<string, unknown>,
+  partners: PartnerDef[],
+): Parsed<ShareExpenseInput> {
   const raw = form instanceof FormData ? Object.fromEntries(form) : form;
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details." };
+  const amounts: Record<Partner, number> = {};
+  for (const p of partners) {
+    const a = amount(p.name).safeParse(raw[amountField(p.id)]);
+    if (!a.success) return { error: a.error.issues[0]?.message ?? "Please check the amounts." };
+    if (a.data > 0) amounts[p.id] = round2(a.data);
+  }
+  if (Object.keys(amounts).length === 0) return { error: `Enter an amount for ${partnerList(partners, "or")}` };
   const v = parsed.data;
-  return { value: { name: v.name, ashi: round2(v.ashi), dad: round2(v.dad), repeat: v.repeat, start: v.start, end: v.end } };
+  return { value: { name: v.name, amounts, repeat: v.repeat, start: v.start, end: v.end } };
 }
 
+const storedAmount = z.number().min(0).max(PAYMENT_MAX);
 const storedSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().max(MAX_NAME),
-  ashi: z.number().min(0).max(PAYMENT_MAX),
-  dad: z.number().min(0).max(PAYMENT_MAX),
+  amounts: z.record(z.string().regex(PARTNER_ID), storedAmount).optional(),
+  // Expenses saved before partners could be set kept one amount each for Ashi and Dad.
+  ashi: storedAmount.optional(),
+  dad: storedAmount.optional(),
   repeat: z.enum(REPEATS),
   start: z.iso.date(),
   end: z.iso.date().nullable(),
@@ -182,7 +238,63 @@ export function readShareExpenses(value: unknown): ShareExpense[] {
   const out: ShareExpense[] = [];
   for (const item of value) {
     const parsed = storedSchema.safeParse(item);
-    if (parsed.success) out.push(parsed.data);
+    if (!parsed.success) continue;
+    const { ashi, dad, amounts, ...rest } = parsed.data;
+    const legacy: Record<Partner, number> = {};
+    if (ashi) legacy.ashi = ashi;
+    if (dad) legacy.dad = dad;
+    out.push({ ...rest, amounts: amounts ?? legacy });
   }
   return out.sort((a, b) => b.start.localeCompare(a.start) || a.name.localeCompare(b.name));
+}
+
+const storedPartners = z
+  .array(
+    z.object({
+      id: z.string().regex(PARTNER_ID),
+      name: z.string().min(1).max(MAX_NAME),
+      pct: z.number().positive().max(100),
+    }),
+  )
+  .min(1)
+  .max(MAX_PARTNERS);
+
+/** The saved partners; `fallback` when none are saved or the list is broken. */
+export function readPartners(value: unknown, fallback: PartnerDef[] = DEFAULT_PARTNERS): PartnerDef[] {
+  const parsed = storedPartners.safeParse(value);
+  if (!parsed.success) return fallback;
+  const total = parsed.data.reduce((sum, p) => sum + p.pct, 0);
+  return Math.abs(total - 100) < 0.005 ? parsed.data : fallback;
+}
+
+/** One row of the partners form: `id` is empty for someone new. */
+export interface PartnerRowInput {
+  id: string;
+  name: string;
+  pct: string;
+}
+
+/**
+ * Checks the partners form. New partners get `newId()`. Names must differ,
+ * every % must be more than 0 with at most 2 decimals, and together they make 100.
+ */
+export function parsePartners(rows: PartnerRowInput[], newId: () => string): Parsed<PartnerDef[]> {
+  const filled = rows.filter((r) => r.name.trim() !== "" || r.pct.trim() !== "");
+  if (filled.length === 0) return { error: "Add at least one partner." };
+  if (filled.length > MAX_PARTNERS) return { error: `You can have up to ${MAX_PARTNERS} partners.` };
+  const out: PartnerDef[] = [];
+  for (const r of filled) {
+    const name = r.name.trim().replace(/\s+/g, " ");
+    if (!name) return { error: "Write a name for every partner." };
+    if (name.length > MAX_NAME) return { error: `A name can be at most ${MAX_NAME} characters.` };
+    if (out.some((p) => p.name.toLowerCase() === name.toLowerCase())) return { error: `${name} is written twice.` };
+    const pct = Number(r.pct.replace(/[%\s]/g, ""));
+    if (!Number.isFinite(pct) || pct <= 0) return { error: `Enter ${name}'s % (more than 0).` };
+    if (Math.abs(Math.round(pct * 100) - pct * 100) > 1e-6) return { error: `${name}'s % can have at most 2 decimals.` };
+    const id = r.id && PARTNER_ID.test(r.id) && !out.some((p) => p.id === r.id) ? r.id : newId();
+    out.push({ id, name, pct: round2(pct) });
+  }
+  const total = round2(out.reduce((sum, p) => sum + p.pct, 0));
+  if (total !== 100) return { error: `The % must add up to 100. Now they add up to ${total}.` };
+  return { value: out };
 }

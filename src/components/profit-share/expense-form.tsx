@@ -9,19 +9,28 @@ import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
+  amountField,
+  amountFor,
   MAX_NAME,
-  PARTNER_NAMES,
-  PARTNERS,
   REPEAT_LABELS,
   REPEATS,
   scheduleSentence,
+  type PartnerDef,
   type Repeat,
   type ShareExpense,
 } from "@/lib/profit-share/share";
 import { isIsoDate } from "@/lib/reports/period";
 
 /** Adds an expense taken from the partners' profit, or changes one. */
-export function ShareExpenseForm({ expense, today }: { expense?: ShareExpense; today: string }) {
+export function ShareExpenseForm({
+  expense,
+  today,
+  partners,
+}: {
+  expense?: ShareExpense;
+  today: string;
+  partners: PartnerDef[];
+}) {
   const { state, pending, onSubmit, onChange, dirty } = useSaveForm(saveShareExpense);
   const [repeat, setRepeat] = useState<Repeat>(expense?.repeat ?? "monthly");
   const [start, setStart] = useState(expense?.start ?? today);
@@ -48,20 +57,20 @@ export function ShareExpenseForm({ expense, today }: { expense?: ShareExpense; t
 
       <div className="flex flex-col gap-1.5">
         <div className="grid grid-cols-2 gap-4">
-          {PARTNERS.map((p) => (
+          {partners.map(({ id: p, name }) => (
             <Field
               key={p}
-              label={`From ${PARTNER_NAMES[p]} (₹)`}
+              label={`From ${name} (₹)`}
               htmlFor={`x-${p}`}
-              hint={`Taken off ${PARTNER_NAMES[p]}'s half of the profit. Leave it empty if the expense is only for the other.`}
+              hint={`Taken off ${name}'s share of the profit. Leave it empty if the expense is not for ${name}.`}
             >
               <Input
                 id={`x-${p}`}
-                name={p}
+                name={amountField(p)}
                 inputMode="decimal"
                 autoComplete="off"
                 placeholder="0.00"
-                defaultValue={expense && expense[p] > 0 ? String(expense[p]) : ""}
+                defaultValue={expense && amountFor(expense, p) > 0 ? String(amountFor(expense, p)) : ""}
                 className="text-lg font-medium tabular-nums"
               />
             </Field>

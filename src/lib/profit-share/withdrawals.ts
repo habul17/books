@@ -6,7 +6,7 @@ import { z } from "zod";
 import { formatMoney } from "@/lib/format";
 import { PAYMENT_MAX } from "@/lib/payments/validation";
 
-import { PARTNER_NAMES, PARTNERS, type Parsed, type Partner } from "./share";
+import { PARTNER_ID, partnerName, type Parsed, type Partner, type PartnerDef } from "./share";
 
 export const PAID_BY = ["cash", "bank", "upi", "cheque"] as const;
 export type PaidBy = (typeof PAID_BY)[number];
@@ -50,7 +50,7 @@ export interface Withdrawal extends WithdrawalInput {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const inputSchema = z.object({
-  partner: z.enum(PARTNERS, { error: `Choose ${PARTNER_NAMES.ashi} or ${PARTNER_NAMES.dad}` }),
+  partner: z.string({ error: "Choose who took it" }).regex(PARTNER_ID, "Choose who took it"),
   date: z.preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.iso.date("Enter a valid date")),
   amount: z.preprocess(
     (v) => (typeof v === "string" ? (v.replace(/[,\s₹]/g, "") === "" ? undefined : Number(v.replace(/[,\s₹]/g, ""))) : v),
@@ -69,12 +69,13 @@ const inputSchema = z.object({
   forMonth: z.preprocess((v) => (typeof v === "string" && v !== "" ? v : undefined), z.string().regex(MONTH, "Choose a month").optional()),
 });
 
-/** Reads the withdrawal form. */
-export function parseWithdrawal(form: FormData | Record<string, unknown>): Parsed<WithdrawalInput> {
+/** Reads the withdrawal form; the partner must be one of `partners`. */
+export function parseWithdrawal(form: FormData | Record<string, unknown>, partners: PartnerDef[]): Parsed<WithdrawalInput> {
   const raw = form instanceof FormData ? Object.fromEntries(form) : form;
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the details." };
   const v = parsed.data;
+  if (!partners.some((p) => p.id === v.partner)) return { error: "Choose who took it" };
   if (v.forMonth != null && v.forMonth > v.date.slice(0, 7)) return { error: "The profit month cannot be after the date taken" };
   // The month it was taken needs no mark.
   const forMonth = v.forMonth === v.date.slice(0, 7) ? undefined : v.forMonth;
@@ -85,7 +86,7 @@ export function parseWithdrawal(form: FormData | Record<string, unknown>): Parse
 
 const storedSchema = z.object({
   id: z.string().min(1).max(64),
-  partner: z.enum(PARTNERS),
+  partner: z.string().regex(PARTNER_ID),
   date: z.iso.date(),
   amount: z.number().positive().max(PAYMENT_MAX),
   paidBy: z.enum(PAID_BY),
@@ -114,16 +115,16 @@ export function readWithdrawals(value: unknown): Withdrawal[] {
  */
 export function withdrawnIn(all: Withdrawal[], from: string, to: string) {
   const list = all.filter((w) => w.forMonth == null ? w.date >= from && w.date <= to : w.forMonth >= from.slice(0, 7) && w.forMonth <= to.slice(0, 7));
-  const taken: Record<Partner, number> = { ashi: 0, dad: 0 };
+  const taken: Record<Partner, number> = {};
   const forExpense: Record<string, Record<Partner, number>> = {};
   for (const w of list) {
-    if (w.expenseId == null) taken[w.partner] += w.amount;
+    if (w.expenseId == null) taken[w.partner] = round2((taken[w.partner] ?? 0) + w.amount);
     else {
-      const e = (forExpense[w.expenseId] ??= { ashi: 0, dad: 0 });
-      e[w.partner] = round2(e[w.partner] + w.amount);
+      const e = (forExpense[w.expenseId] ??= {});
+      e[w.partner] = round2((e[w.partner] ?? 0) + w.amount);
     }
   }
-  return { list, taken: { ashi: round2(taken.ashi), dad: round2(taken.dad) }, forExpense };
+  return { list, taken, forExpense };
 }
 
 /** First and last day of a YYYY-MM month. */
@@ -137,12 +138,12 @@ export function monthDates(ym: string): { from: string; to: string } {
  * month less their expenses; `others` are the saved withdrawals other than the one being saved.
  * Money taken for an expense is not limited here: the expense already came off their share.
  */
-export function overdrawn(w: WithdrawalInput, final: number, others: Withdrawal[]): string | null {
+export function overdrawn(w: WithdrawalInput, final: number, others: Withdrawal[], partners: PartnerDef[]): string | null {
   if (w.expenseId != null) return null;
   const month = profitMonth(w);
   const { from, to } = monthDates(month);
-  const left = round2(final - withdrawnIn(others, from, to).taken[w.partner]);
+  const left = round2(final - (withdrawnIn(others, from, to).taken[w.partner] ?? 0));
   if (w.amount <= left + 0.005) return null;
-  const whose = `${PARTNER_NAMES[w.partner]}'s ${monthName(month)} profit`;
+  const whose = `${partnerName(partners, w.partner)}'s ${monthName(month)} profit`;
   return left > 0 ? `Only ${formatMoney(left)} of ${whose} is left to take.` : `Nothing is left of ${whose} to take.`;
 }

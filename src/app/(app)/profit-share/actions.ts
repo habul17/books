@@ -8,11 +8,27 @@ import { redirect } from "next/navigation";
 
 import { getDb, withTransaction, type Tx } from "@/db";
 import { moneyEntries, settings } from "@/db/schema";
-import { MAX_SHARE_EXPENSES, PARTNER_NAMES, parseShareExpense, readShareExpenses } from "@/lib/profit-share/share";
+import {
+  amountFor,
+  MAX_SHARE_EXPENSES,
+  parsePartners,
+  partnerName,
+  parseShareExpense,
+  readShareExpenses,
+  type PartnerDef,
+} from "@/lib/profit-share/share";
 import { MAX_WITHDRAWALS, monthName, overdrawn, parseWithdrawal, profitMonth, readWithdrawals, type Withdrawal, type WithdrawalInput } from "@/lib/profit-share/withdrawals";
 import { isOwner, requireUser } from "@/server/auth";
 import { todayInIndia } from "@/server/invoice-writes";
-import { loadShareExpenses, partnerFinal, SHARE_EXPENSES_KEY, WITHDRAWALS_KEY } from "@/server/profit-share";
+import {
+  loadPartners,
+  loadShareExpenses,
+  loadWithdrawals,
+  PARTNERS_KEY,
+  partnerFinal,
+  SHARE_EXPENSES_KEY,
+  WITHDRAWALS_KEY,
+} from "@/server/profit-share";
 
 export interface ActionState {
   ok?: boolean;
@@ -29,7 +45,7 @@ const savedList = sql`case when jsonb_typeof(${settings.value}) = 'array' then $
 export async function saveShareExpense(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
   if (!isOwner(user)) return { error: OWNER_ONLY };
-  const parsed = parseShareExpense(formData);
+  const parsed = parseShareExpense(formData, await loadPartners());
   if (parsed.error !== undefined) return { error: parsed.error };
   const rawId = formData.get("id");
   const id = typeof rawId === "string" && rawId !== "" ? rawId : null;
@@ -110,7 +126,7 @@ function withdrawalsHref(date: string): string {
 }
 
 /** The Banking entry that takes a withdrawal off Cash or Bank. `expense`: the expense it was for, if any. */
-const bankingEntry = (w: WithdrawalInput, expense?: string) => {
+const bankingEntry = (w: WithdrawalInput, partners: PartnerDef[], expense?: string) => {
   const of = w.forMonth ? ` (${monthName(w.forMonth)} profit)` : "";
   const what = (expense ? `Profit share withdrawal for ${expense}` : "Profit share withdrawal") + of;
   return {
@@ -118,7 +134,7 @@ const bankingEntry = (w: WithdrawalInput, expense?: string) => {
     kind: "owner_out" as const,
     amount: w.amount,
     mode: w.paidBy,
-    party: PARTNER_NAMES[w.partner],
+    party: partnerName(partners, w.partner),
     notes: w.note ? `${what}: ${w.note}` : what,
   };
 };
@@ -146,7 +162,8 @@ async function insertEntry(tx: Tx, entry: ReturnType<typeof bankingEntry>, userI
 export async function saveWithdrawal(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
   if (!isOwner(user)) return { error: "Only the owner can mark withdrawals." };
-  const parsed = parseWithdrawal(formData);
+  const partners = await loadPartners();
+  const parsed = parseWithdrawal(formData, partners);
   if (parsed.error !== undefined) return { error: parsed.error };
   const rawId = formData.get("id");
   const id = typeof rawId === "string" && rawId !== "" ? rawId : null;
@@ -160,9 +177,9 @@ export async function saveWithdrawal(_prev: ActionState, formData: FormData): Pr
   try {
     const error = await withTransaction(async (tx) => {
       const list = await lockedWithdrawals(tx);
-      const tooMuch = overdrawn(parsed.value, final, list.filter((w) => w.id !== id));
+      const tooMuch = overdrawn(parsed.value, final, list.filter((w) => w.id !== id), partners);
       if (tooMuch) return tooMuch;
-      const entry = bankingEntry(parsed.value, expense?.name);
+      const entry = bankingEntry(parsed.value, partners, expense?.name);
       if (id != null) {
         const old = list.find((w) => w.id === id);
         if (!old) return "This withdrawal was deleted. Go back and mark it again.";
@@ -213,4 +230,44 @@ export async function deleteWithdrawal(id: string): Promise<ActionState> {
   }
   revalidatePath("/", "layout");
   redirect(WITHDRAWALS_HREF);
+}
+
+/**
+ * Saves who the partners are and their %. Then shows the Profit Share screen.
+ * A partner with withdrawals or expenses stays, so their history keeps its name.
+ */
+export async function savePartners(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  if (!isOwner(user)) return { error: "Only the owner can set the partners." };
+  const text = (key: string) => formData.getAll(key).map((v) => (typeof v === "string" ? v : ""));
+  const ids = text("partner_id");
+  const names = text("partner_name");
+  const pcts = text("partner_pct");
+  if (names.length > 20) return { error: "Too many rows. Please reload the page." };
+  const parsed = parsePartners(
+    names.map((name, i) => ({ id: ids[i] ?? "", name, pct: pcts[i] ?? "" })),
+    () => `p-${randomUUID().slice(0, 8)}`,
+  );
+  if (parsed.error !== undefined) return { error: parsed.error };
+
+  const [current, expenses, withdrawals] = await Promise.all([loadPartners(), loadShareExpenses(), loadWithdrawals()]);
+  const kept = new Set(parsed.value.map((p) => p.id));
+  for (const p of current) {
+    if (kept.has(p.id)) continue;
+    const used = withdrawals.some((w) => w.partner === p.id) || expenses.some((e) => amountFor(e, p.id) > 0);
+    if (used) return { error: `${p.name} has withdrawals or expenses, so they stay. Change their name or % instead.` };
+  }
+
+  try {
+    const value = sql`${JSON.stringify(parsed.value)}::jsonb`;
+    await (await getDb())
+      .insert(settings)
+      .values({ key: PARTNERS_KEY, value })
+      .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: new Date() } });
+  } catch (err) {
+    console.error("[profit-share] partners save failed:", err instanceof Error ? err.message : err);
+    return { error: "Could not save. Please try again." };
+  }
+  revalidatePath("/", "layout");
+  redirect("/profit-share");
 }

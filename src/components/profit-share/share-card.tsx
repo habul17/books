@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "cn";
 
 import { formatMoney } from "@/lib/format";
-import { PARTNER_NAMES, PARTNERS, type Partner, type PartnerShare } from "@/lib/profit-share/share";
+import type { Partner, PartnerDef, PartnerShare } from "@/lib/profit-share/share";
 import type { ReceivedFigures } from "@/server/profit-received";
 
 /**
@@ -72,34 +72,46 @@ function ShareLine({ label, value, final = false, negative = false }: { label: s
   );
 }
 
+/** Whole numbers stay whole: 50, 33.33. */
+const pctLabel = (pct: number) => `${Number.isInteger(pct) ? pct : pct.toFixed(2)}%`;
+
 /**
- * Each partner's half of the profit, the expenses taken off it, and what is left: one small card each.
+ * Each partner's part of the profit, the expenses taken off it, and what is left: one small card each.
  * With `withdrawn`, also what each took out in these dates and what they can still take.
  */
-export function ShareTable({ share, withdrawn }: { share: Record<Partner, PartnerShare>; withdrawn?: Record<Partner, number> }) {
+export function ShareTable({
+  partners,
+  shares,
+  withdrawn,
+}: {
+  partners: PartnerDef[];
+  shares: Record<Partner, PartnerShare>;
+  withdrawn?: Record<Partner, number>;
+}) {
   return (
-    <div className="grid grid-cols-2 gap-2 px-2 pb-2 sm:gap-3 sm:px-3 sm:pb-3">
-      {PARTNERS.map((p) => {
-        const s = share[p];
+    <div className={cn("grid gap-2 px-2 pb-2 sm:gap-3 sm:px-3 sm:pb-3", partners.length > 1 && "grid-cols-2")}>
+      {partners.map(({ id: p, name }) => {
+        const s = shares[p] ?? { pct: 0, share: 0, expenses: 0, final: 0 };
+        const took = withdrawn?.[p] ?? 0;
         return (
           <div
             key={p}
             role="group"
-            aria-label={`${PARTNER_NAMES[p]}'s share`}
+            aria-label={`${name}'s share`}
             className="flex flex-col gap-2 rounded-2xl border border-foreground/5 bg-white/70 p-3.5 sm:gap-2.5 sm:p-5 dark:bg-white/[0.06] plain:bg-foreground/[0.035]"
           >
-            <h3 className="font-semibold">{PARTNER_NAMES[p]}</h3>
+            <h3 className="font-semibold break-words">{name}</h3>
             <dl className="flex flex-col gap-1.5">
-              <ShareLine label="50% of profit" value={formatMoney(s.share)} negative={s.share < 0} />
+              <ShareLine label={`${pctLabel(s.pct)} of profit`} value={formatMoney(s.share)} negative={s.share < 0} />
               <ShareLine label="Expenses" value={`${s.expenses !== 0 ? "− " : ""}${formatMoney(s.expenses)}`} />
               <ShareLine label="Final profit" value={formatMoney(s.final)} final negative={s.final < 0} />
               {withdrawn && (
                 <>
-                  <ShareLine label="Withdrawn" value={`${withdrawn[p] !== 0 ? "− " : ""}${formatMoney(withdrawn[p])}`} />
+                  <ShareLine label="Withdrawn" value={`${took !== 0 ? "− " : ""}${formatMoney(took)}`} />
                   <ShareLine
-                    label={s.final - withdrawn[p] < 0 ? "Took more than profit" : "Still to take"}
-                    value={formatMoney(Math.round((s.final - withdrawn[p]) * 100) / 100)}
-                    negative={s.final - withdrawn[p] < 0}
+                    label={s.final - took < 0 ? "Took more than profit" : "Still to take"}
+                    value={formatMoney(Math.round((s.final - took) * 100) / 100)}
+                    negative={s.final - took < 0}
                   />
                 </>
               )}
@@ -120,7 +132,7 @@ export function ShareCard({
   footer,
 }: {
   figures: ReceivedFigures;
-  share: Record<Partner, PartnerShare>;
+  share: { partners: PartnerDef[]; shares: Record<Partner, PartnerShare> };
   /** Each partner's withdrawals in these dates; shown only when given. */
   withdrawn?: Record<Partner, number>;
   /** Makes the money figures open this page. */
@@ -152,7 +164,7 @@ export function ShareCard({
           href={href}
         />
       </div>
-      <ShareTable share={share} withdrawn={withdrawn} />
+      <ShareTable partners={share.partners} shares={share.shares} withdrawn={withdrawn} />
       {footer}
     </div>
   );
