@@ -5,6 +5,7 @@ import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { customersHref } from "@/lib/customers/href";
+import { customerWords, type BusinessKind } from "@/lib/customer-words";
 import { formatMoney } from "@/lib/format";
 import { searchCustomers, type CustomerFilters } from "@/server/customers";
 
@@ -18,27 +19,31 @@ function RowBalance({ amount }: { amount: number }) {
 }
 
 /**
- * Customers by name only, most money to receive first. Mobile, city and GSTIN stay on the
+ * Customers by name and area, most money to receive first. Mobile, city and GSTIN stay on the
  * customer's own page (search still finds them).
  */
 export async function CustomerList({
   filters,
   selectedId,
+  kind,
 }: {
   filters: CustomerFilters;
   selectedId: number | "new" | null;
+  kind: BusinessKind;
 }) {
-  const { total, toReceive, items } = await searchCustomers(filters);
+  const { total, toReceive, items, areas } = await searchCustomers(filters);
+  const words = customerWords(kind);
   const link = (id: number) =>
     customersHref({ q: filters.query, group: filters.groupId, inactive: filters.showInactive, id });
 
   return (
-    <section aria-label="Customers" className="flex flex-col gap-3">
+    <section aria-label={words.plural} className="flex flex-col gap-3">
       {/* One line on a laptop, so the list's card lines up with the customer's card beside it. */}
       <p className="px-4 text-sm text-muted-foreground md:truncate" aria-live="polite">
         {total === items.length
-          ? `${total} customer${total === 1 ? "" : "s"}`
+          ? `${total} ${words.lower}${total === 1 ? "" : "s"}`
           : `Showing ${items.length} of ${total} — type more to narrow down`}
+        {areas.length > 0 && ` in ${areas.join(", ")}`}
         {toReceive > 0 && (
           <>
             {" · "}
@@ -48,7 +53,9 @@ export async function CustomerList({
       </p>
       {items.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-foreground/15 p-8 text-center text-sm text-muted-foreground">
-          {filters.query ? `No customers match “${filters.query}”.` : "No customers yet. Add your first one."}
+          {filters.query
+            ? `No ${words.lower}s match “${filters.query}”.`
+            : `No ${words.lower}s yet. Add your first one.`}
         </p>
       ) : (
         <ul className="glass divide-y divide-foreground/[0.07] overflow-hidden rounded-3xl">
@@ -77,6 +84,12 @@ export async function CustomerList({
                       {c.name}
                     </span>
                     {!c.active && <Badge variant="outline">inactive</Badge>}
+                    {c.daysLate > 0 && (
+                      <Badge variant="destructive" title={`Late by ${c.daysLate} day${c.daysLate === 1 ? "" : "s"}`}>
+                        late {c.daysLate}d
+                      </Badge>
+                    )}
+                    {c.area && <span className="w-full text-sm text-muted-foreground">{c.area}</span>}
                   </span>
                   <RowBalance amount={c.balance} />
                   <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground/70 lg:hidden" aria-hidden />

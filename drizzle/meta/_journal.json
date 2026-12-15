@@ -260,6 +260,13 @@
       "when": 1797325282057,
       "tag": "0036_organizations",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797328113833,
+      "tag": "0037_business_kind_and_shop_area",
+      "breakpoints": true
     }
   ]
 }

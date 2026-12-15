@@ -27,3 +27,11 @@ describe("sectionFor", () => {
     expect(sectionFor(null)).toBeNull();
   });
 });
+
+describe("tea business words", () => {
+  it("names the Customers screen Shops", () => {
+    expect(sectionFor("/customers", "tea")?.label).toBe("Shops");
+    expect(sectionFor("/customers", "parts")?.label).toBe("Customers");
+    expect(sectionFor("/customers")?.label).toBe("Customers");
+  });
+});

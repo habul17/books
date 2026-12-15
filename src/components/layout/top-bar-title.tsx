@@ -2,13 +2,15 @@
 
 import { usePathname } from "next/navigation";
 
+import type { BusinessKind } from "@/lib/customer-words";
+
 import { sectionFor } from "./modules";
 import { SectionTip } from "./section-tips";
 
 /** The name of the section on screen, on the left of the phone's top bar. */
-export function TopBarTitle() {
+export function TopBarTitle({ kind }: { kind: BusinessKind }) {
   const pathname = usePathname();
-  const section = sectionFor(pathname);
+  const section = sectionFor(pathname, kind);
   if (!section) return null;
   return (
     // The same big title as Items; the longest names step down a size so they fit beside the bell.

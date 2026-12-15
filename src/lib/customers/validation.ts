@@ -91,6 +91,7 @@ const customerBase = z.object({
   city: optionalText(100, "City"),
   stateCode,
   pincode,
+  area: optionalText(80, "Area"),
   gstin: optionalText(20, "GSTIN"),
   groupId: optionalId,
   priceListId: optionalId,
@@ -99,6 +100,10 @@ const customerBase = z.object({
   balanceSide: z.enum(["owes-us", "we-owe"]).default("owes-us"),
   creditLimit: optionalMoney("Credit limit", 0),
   paymentTermsDays,
+  nextDueDate: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() || null : (v ?? null)),
+    z.iso.date("Next due date does not look right").nullable(),
+  ),
   notes: optionalText(5000, "Notes"),
   active: checkbox,
 });

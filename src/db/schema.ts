@@ -253,6 +253,8 @@ export const customers = pgTable(
     /** Two-digit GST state code, e.g. "33" for Tamil Nadu. */
     stateCode: text("state_code"),
     pincode: text("pincode"),
+    /** Locality inside the city, e.g. "Sundarapuram"; typed freely. */
+    area: text("area"),
     gstin: text("gstin"),
     groupId: integer("group_id").references(() => customerGroups.id, { onDelete: "restrict" }),
     /** Overrides the group's price list when set. */
@@ -261,6 +263,8 @@ export const customers = pgTable(
     openingBalance: money("opening_balance").notNull().default(0),
     creditLimit: money("credit_limit"),
     paymentTermsDays: integer("payment_terms_days"),
+    /** When the next payment is expected; past it with money owed, the customer is late. */
+    nextDueDate: date("next_due_date", { mode: "string" }),
     notes: text("notes"),
     /** Custom field values keyed by custom_fields.id. */
     extra: jsonb("extra").$type<Record<string, string | number>>().notNull().default({}),
@@ -271,6 +275,7 @@ export const customers = pgTable(
   (t) => [
     index("customers_name_idx").on(sql`lower(${t.name})`),
     index("customers_group_idx").on(t.groupId),
+    index("customers_area_idx").on(sql`lower(${t.area})`),
     check("customers_state_code_check", sql`${t.stateCode} IS NULL OR ${t.stateCode} ~ '^[0-9]{2}$'`),
     check("customers_credit_limit_check", sql`${t.creditLimit} IS NULL OR ${t.creditLimit} >= 0`),
     check("customers_payment_terms_check", sql`${t.paymentTermsDays} IS NULL OR ${t.paymentTermsDays} >= 0`),
@@ -347,6 +352,8 @@ export const sessions = pgTable(
 // ---------------------------------------------------------------------------
 
 export const gstMode = pgEnum("gst_mode", ["gst", "non_gst", "both"]);
+/** What the business sells; a tea business calls its customers "shops". */
+export const businessKind = pgEnum("business_kind", ["parts", "tea"]);
 
 export const organizations = pgTable(
   "organizations",
@@ -354,6 +361,7 @@ export const organizations = pgTable(
     id: id(),
     name: text("name").notNull(),
     gstMode: gstMode("gst_mode").notNull().default("gst"),
+    kind: businessKind("kind").notNull().default("parts"),
     /** Null for the main business, whose data lives in the main database. */
     dbName: text("db_name"),
     ...timestamps,

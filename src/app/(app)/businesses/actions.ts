@@ -31,7 +31,7 @@ export async function addBusiness(_prev: ActionState, formData: FormData): Promi
   const me = await requireUser();
   if (!me.isAdmin) return { error: "Only the owner can add a business." };
   try {
-    await createBusiness({ name: formData.get("name"), gstMode: formData.get("gstMode") }, me.id);
+    await createBusiness({ name: formData.get("name"), gstMode: formData.get("gstMode"), kind: formData.get("kind") }, me.id);
   } catch (err) {
     if (err instanceof BusinessInputError) return { error: err.message };
     console.error("[businesses] create failed:", err instanceof Error ? err.message : "unknown error");

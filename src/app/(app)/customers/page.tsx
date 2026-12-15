@@ -14,6 +14,8 @@ import {
 import { CustomerToolbar } from "@/components/customers/customer-toolbar";
 import { buttonVariants } from "@/components/ui/button";
 import { customersHref } from "@/lib/customers/href";
+import { customerWords } from "@/lib/customer-words";
+import { requireUser } from "@/server/auth";
 import { getCustomerOptions } from "@/server/customers";
 
 export const metadata: Metadata = { title: "Customers" };
@@ -42,15 +44,15 @@ function readParams(params: Params) {
 }
 
 async function Toolbar() {
-  const { groups } = await getCustomerOptions();
-  return <CustomerToolbar groups={groups} />;
+  const { groups, kind } = await getCustomerOptions();
+  return <CustomerToolbar groups={groups} tea={kind === "tea"} />;
 }
 
 async function List({ searchParams }: { searchParams: Promise<Params> }) {
-  const { filters, id } = readParams(await searchParams);
+  const [{ filters, id }, me] = await Promise.all([searchParams.then(readParams), requireUser()]);
   return (
     <div className={id ? "hidden lg:block" : undefined}>
-      <CustomerList filters={filters} selectedId={id} />
+      <CustomerList filters={filters} selectedId={id} kind={me.business.kind} />
     </div>
   );
 }
@@ -91,22 +93,36 @@ function SetupLinks({ className }: { className?: string }) {
 /** On a phone, everything above the list hides while one customer is open (the panel carries data-customer-panel). */
 const HIDE_WHILE_OPEN = "max-lg:group-has-[[data-customer-panel]]/customers:hidden";
 
+/** The page title and the add button, named for the open business: "Shops" in a tea business. */
+async function Heading() {
+  const words = customerWords((await requireUser()).business.kind);
+  return <HeadingView title={words.plural} add={`New ${words.lower}`} />;
+}
+
+function HeadingView({ title, add }: { title: string; add: string }) {
+  return (
+    <div className={cn("flex flex-wrap items-end justify-between gap-x-3 gap-y-4", HIDE_WHILE_OPEN)}>
+      <h1 className="px-1 text-[2.125rem] leading-tight font-bold tracking-tight max-md:sr-only">{title}</h1>
+      <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:grow">
+        <SetupLinks className="max-md:hidden" />
+        <Link
+          href={customersHref({ id: "new" })}
+          scroll={false}
+          className={cn(buttonVariants({ size: "sm" }), "rounded-full shadow-[0_6px_20px_rgb(0_0_0/0.22)]")}
+        >
+          <PlusIcon /> {add}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 export default function CustomersPage({ searchParams }: PageProps<"/customers">) {
   return (
     <div className="group/customers flex flex-col gap-6">
-      <div className={cn("flex flex-wrap items-end justify-between gap-x-3 gap-y-4", HIDE_WHILE_OPEN)}>
-        <h1 className="px-1 text-[2.125rem] leading-tight font-bold tracking-tight max-md:sr-only">Customers</h1>
-        <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:grow">
-          <SetupLinks className="max-md:hidden" />
-          <Link
-            href={customersHref({ id: "new" })}
-            scroll={false}
-            className={cn(buttonVariants({ size: "sm" }), "rounded-full shadow-[0_6px_20px_rgb(0_0_0/0.22)]")}
-          >
-            <PlusIcon /> New customer
-          </Link>
-        </div>
-      </div>
+      <Suspense fallback={<HeadingView title="" add="New" />}>
+        <Heading />
+      </Suspense>
       <div className={HIDE_WHILE_OPEN}>
         <Suspense fallback={<div className="h-(--control-h) rounded-full bg-muted" />}>
           <Toolbar />

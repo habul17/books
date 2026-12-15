@@ -6,13 +6,14 @@ import { ModuleList } from "@/components/layout/module-list";
 import { moduleGroupsFor } from "@/components/layout/modules";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { viewerIsOwner } from "@/server/auth";
+import { getCurrentUser, viewerIsOwner } from "@/server/auth";
 
 export const metadata: Metadata = { title: "More" };
 
 /** Every screen this person may use, grouped; staff do not see owner-only screens. */
 async function Modules() {
-  const groups = moduleGroupsFor(await viewerIsOwner());
+  const [isOwner, me] = await Promise.all([viewerIsOwner(), getCurrentUser()]);
+  const groups = moduleGroupsFor(isOwner, me?.business.kind);
   return groups.map((group) => <ModuleList key={group.title ?? "top"} title={group.title} rows={group.modules} />);
 }
 

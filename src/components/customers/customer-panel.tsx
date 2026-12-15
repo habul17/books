@@ -24,6 +24,7 @@ import { customerPending, getWhatsappTemplates } from "@/server/whatsapp-templat
 import { WhatsAppButton } from "@/components/whatsapp/whatsapp-button";
 import { billScanReady } from "@/server/bill-scan";
 import { dataKey } from "@/lib/data-key";
+import { customerWords } from "@/lib/customer-words";
 
 /**
  * The glass card every panel sits in. `data-customer-panel` lets the page hide its header and
@@ -72,11 +73,12 @@ function NotFound({ backHref }: { backHref: string }) {
 
 export async function NewCustomerPanel({ backHref }: { backHref: string }) {
   const options = await getCustomerOptions();
+  const words = customerWords(options.kind);
   return (
-    <section data-customer-panel aria-label="New customer" className={PANEL}>
+    <section data-customer-panel aria-label={`New ${words.lower}`} className={PANEL}>
       <div className="flex flex-col gap-2">
-        <BackLink href={backHref} label="Customers" />
-        <h2 className="text-2xl font-semibold tracking-tight">New customer</h2>
+        <BackLink href={backHref} label={words.plural} />
+        <h2 className="text-2xl font-semibold tracking-tight">New {words.lower}</h2>
       </div>
       <CustomerForm customer={null} options={options} cancelHref={backHref} scanReady={billScanReady()} />
     </section>
@@ -115,10 +117,12 @@ export async function CustomerPanel({ id, backHref, editHref }: { id: number; ba
   const extras = shownExtra(options.fields, c.extra);
   const settled = Math.abs(c.balance) < 0.005;
   const address = [c.address, [c.city, c.pincode].filter(Boolean).join(" - ")].filter(Boolean).join("\n");
+  const words = customerWords(options.kind);
 
   // Only the details that are filled in; empty ones would just be a column of dashes.
   const facts: { label: string; value: ReactNode; stacked?: boolean }[] = [
-    { label: "Contact person", value: c.contactPerson },
+    { label: options.kind === "tea" ? "Owner name" : "Contact person", value: c.contactPerson },
+    { label: "Area", value: c.area },
     { label: "GSTIN", value: c.gstin && <span className="font-mono">{c.gstin}</span> },
     { label: "Address", value: address, stacked: true },
     { label: "State", value: c.stateName && `${c.stateName} (${c.stateCode})` },
@@ -139,7 +143,7 @@ export async function CustomerPanel({ id, backHref, editHref }: { id: number; ba
   return (
     <section data-customer-panel aria-label={c.name} className={cn(PANEL, "lg:sticky lg:top-6")}>
       <div className="flex flex-col gap-3">
-        <BackLink href={backHref} label="Customers" />
+        <BackLink href={backHref} label={words.plural} />
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-1.5">
             <h2 className="text-2xl font-semibold tracking-tight break-words">{c.name}</h2>
@@ -200,6 +204,12 @@ export async function CustomerPanel({ id, backHref, editHref }: { id: number; ba
             <TriangleAlertIcon className="size-4 shrink-0" /> Over credit limit
           </p>
         )}
+        {c.daysLate > 0 && (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+            <TriangleAlertIcon className="size-4 shrink-0" /> Late by {c.daysLate} day{c.daysLate === 1 ? "" : "s"}: was due{" "}
+            {formatDate(c.nextDueDate)}
+          </p>
+        )}
         <dl className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
             <dt className="text-xs text-muted-foreground">Credit limit</dt>
@@ -208,6 +218,16 @@ export async function CustomerPanel({ id, backHref, editHref }: { id: number; ba
           <div className="flex flex-col gap-1">
             <dt className="text-xs text-muted-foreground">Payment terms</dt>
             <dd className="text-sm">{paymentTerms(c.paymentTermsDays) ?? "Not set"}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs text-muted-foreground">Last paid</dt>
+            <dd className="text-sm">{c.lastPaidOn ? formatDate(c.lastPaidOn) : "Never"}</dd>
+          </div>
+          <div className="flex flex-col gap-1">
+            <dt className="text-xs text-muted-foreground">Next due</dt>
+            <dd className={cn("text-sm", c.daysLate > 0 && "font-medium text-destructive")}>
+              {c.nextDueDate ? formatDate(c.nextDueDate) : "Not set"}
+            </dd>
           </div>
         </dl>
         <div className="flex flex-wrap gap-2 max-sm:*:grow">

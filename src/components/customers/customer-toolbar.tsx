@@ -10,7 +10,7 @@ import { customersHref } from "@/lib/customers/href";
 
 const DEBOUNCE_MS = 200;
 
-export function CustomerToolbar({ groups }: { groups: { id: number; name: string }[] }) {
+export function CustomerToolbar({ groups, tea = false }: { groups: { id: number; name: string }[]; tea?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [value, setValue] = useState(searchParams.get("q") ?? "");
@@ -55,8 +55,8 @@ export function CustomerToolbar({ groups }: { groups: { id: number; name: string
             e.preventDefault();
             document.querySelector<HTMLAnchorElement>("[data-customer-result]")?.click();
           }}
-          placeholder="Search name, mobile, GSTIN or city…"
-          aria-label="Search customers"
+          placeholder={tea ? "Search shop, area, owner or phone…" : "Search name, mobile, GSTIN, city or area…"}
+          aria-label={tea ? "Search shops" : "Search customers"}
           autoComplete="off"
           aria-busy={pending}
           className="rounded-full pl-10"

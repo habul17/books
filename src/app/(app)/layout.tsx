@@ -57,9 +57,21 @@ const MobileHeader = ({ title }: { title?: ReactNode }) => (
   </header>
 );
 
+/** The kind of the open business: a tea business names its customers "shops". */
+const viewerKind = async () => (await getCurrentUser())?.business.kind ?? "parts";
+
 /** The side menu, without owner-only screens for staff. */
 async function SidebarForViewer() {
-  return <Sidebar isOwner={await viewerIsOwner()} />;
+  const [isOwner, kind] = await Promise.all([viewerIsOwner(), viewerKind()]);
+  return <Sidebar isOwner={isOwner} kind={kind} />;
+}
+
+async function TitleForViewer() {
+  return <TopBarTitle kind={await viewerKind()} />;
+}
+
+async function TabsForViewer() {
+  return <BottomTabs kind={await viewerKind()} />;
 }
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -88,7 +100,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       <div className="flex min-w-0 flex-col">
         <Suspense fallback={<MobileHeader />}>
           <MobileHeaderGate>
-            <MobileHeader title={<TopBarTitle />} />
+            <MobileHeader title={<TitleForViewer />} />
           </MobileHeaderGate>
         </Suspense>
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pt-6 pb-28 md:px-8 md:pt-8 md:pb-10 lg:px-12 lg:pt-10 print:p-0">
@@ -98,7 +110,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
 
       <PullToRefresh />
       <Suspense fallback={<BottomTabsView pathname={null} />}>
-        <BottomTabs />
+        <TabsForViewer />
       </Suspense>
     </div>
   );

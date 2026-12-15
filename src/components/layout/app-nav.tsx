@@ -7,7 +7,9 @@ import { cn } from "cn";
 
 import { signOut } from "@/app/login/actions";
 
-import { isActive, isFormPage, moduleGroupsFor, TAB_MODULES } from "./modules";
+import type { BusinessKind } from "@/lib/customer-words";
+
+import { isActive, isFormPage, moduleGroupsFor, tabModulesFor } from "./modules";
 
 /** Pages reached from the "More" tab, so that tab lights up on them. */
 const MORE_PATHS = ["/more", "/reminders", "/notes", "/banking", "/profit-share", "/reports", "/business", "/settings", "/price-lists", "/payments", "/recurring", "/credit-notes", "/sales", "/eway-bills", "/vendors", "/purchase-orders", "/bills", "/payments-made", "/purchase-returns", "/expenses", "/stock", "/fast-slow", "/inventory-adjustments", "/users", "/businesses", "/documents", "/backup", "/account"];
@@ -24,10 +26,18 @@ const sideLinkActive =
  * Desktop sidebar: the built modules, grouped. `pathname` marks the current
  * page (null while it is not known yet, e.g. as a Suspense fallback).
  */
-export function SidebarLinks({ pathname, isOwner }: { pathname: string | null; isOwner: boolean }) {
+export function SidebarLinks({
+  pathname,
+  isOwner,
+  kind = "parts",
+}: {
+  pathname: string | null;
+  isOwner: boolean;
+  kind?: BusinessKind;
+}) {
   return (
     <nav aria-label="Main" className="flex flex-col gap-4">
-      {moduleGroupsFor(isOwner).map((group) => {
+      {moduleGroupsFor(isOwner, kind).map((group) => {
         const ready = group.modules.filter((m) => m.href != null);
         if (ready.length === 0) return null;
         return (
@@ -66,14 +76,14 @@ export function SidebarLinks({ pathname, isOwner }: { pathname: string | null; i
 }
 
 /** Reads the current URL, so render it inside <Suspense> with `<SidebarLinks pathname={null} isOwner={false} />` as the fallback. */
-export function Sidebar({ isOwner }: { isOwner: boolean }) {
-  return <SidebarLinks pathname={usePathname()} isOwner={isOwner} />;
+export function Sidebar({ isOwner, kind }: { isOwner: boolean; kind: BusinessKind }) {
+  return <SidebarLinks pathname={usePathname()} isOwner={isOwner} kind={kind} />;
 }
 
-const TABS = [...TAB_MODULES, { label: "More", icon: EllipsisIcon, href: "/more" }];
+const MORE_TAB = { label: "More", icon: EllipsisIcon, href: "/more" };
 
 /** Phone bottom tab bar, like a native app. Hidden on full-screen forms. */
-export function BottomTabsView({ pathname }: { pathname: string | null }) {
+export function BottomTabsView({ pathname, kind = "parts" }: { pathname: string | null; kind?: BusinessKind }) {
   if (isFormPage(pathname)) return null;
   const moreActive = pathname != null && MORE_PATHS.some((p) => isActive(pathname, p));
   return (
@@ -81,7 +91,7 @@ export function BottomTabsView({ pathname }: { pathname: string | null }) {
       aria-label="Tabs"
       className="glass-bar fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-full border border-(--glass-border) p-1 shadow-[0_10px_30px_rgb(15_23_42/0.12)] md:hidden dark:shadow-[0_10px_30px_rgb(0_0_0/0.5)] print:hidden"
     >
-      {TABS.map((t) => {
+      {[...tabModulesFor(kind), MORE_TAB].map((t) => {
         const active = t.href === "/more" ? moreActive : isActive(pathname, t.href);
         return (
           <Link
@@ -103,6 +113,6 @@ export function BottomTabsView({ pathname }: { pathname: string | null }) {
 }
 
 /** Reads the current URL, so render it inside <Suspense> with `<BottomTabsView pathname={null} />` as the fallback. */
-export function BottomTabs() {
-  return <BottomTabsView pathname={usePathname()} />;
+export function BottomTabs({ kind }: { kind: BusinessKind }) {
+  return <BottomTabsView pathname={usePathname()} kind={kind} />;
 }

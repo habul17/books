@@ -20,12 +20,15 @@ export const BUSINESS_COOKIE = "asm_business";
 
 export type Role = "owner" | "staff";
 export type GstMode = "gst" | "non_gst" | "both";
+export type { BusinessKind } from "@/lib/customer-words";
+import type { BusinessKind } from "@/lib/customer-words";
 
 /** A business the person can open, with their role in it. */
 export interface UserBusiness {
   id: number;
   name: string;
   gstMode: GstMode;
+  kind: BusinessKind;
   /** Null for the main business. */
   dbName: string | null;
   role: Role;
@@ -64,6 +67,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       orgId: organizations.id,
       orgName: organizations.name,
       gstMode: organizations.gstMode,
+      kind: organizations.kind,
       dbName: organizations.dbName,
       role: memberships.role,
     })
@@ -80,6 +84,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     id: r.orgId,
     name: r.orgName,
     gstMode: r.gstMode,
+    kind: r.kind,
     dbName: r.dbName,
     role: r.role,
   }));

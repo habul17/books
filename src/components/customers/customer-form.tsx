@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { CUSTOMER_NAME_MAX } from "@/lib/customers/validation";
+import { customerWords } from "@/lib/customer-words";
 import type { ContactDraft } from "@/lib/contacts/scan";
 import { checkGstin, GST_STATE_OPTIONS } from "@/lib/gst";
 import type { CustomerDetail, CustomerOptions } from "@/server/customers";
@@ -47,18 +48,20 @@ function CustomerFields({ customer, options, cancelHref, prefill = null }: Custo
   const gstinState = gstin.trim() ? checkGstin(gstin) : null;
   const activeFields = options.fields.filter((f) => f.active);
   const c = customer;
+  const tea = options.kind === "tea";
+  const words = customerWords(options.kind);
 
   return (
     <form onSubmit={onSubmit} onChange={onChange} className="flex flex-col gap-6" noValidate>
       <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-3 text-sm font-medium text-muted-foreground">Contact</legend>
-        <Field label="Customer / shop name *" htmlFor="c-name" className="sm:col-span-2">
+        <Field label={tea ? "Shop name *" : "Customer / shop name *"} htmlFor="c-name" className="sm:col-span-2">
           <Input id="c-name" name="name" defaultValue={seed?.name ?? ""} required maxLength={CUSTOMER_NAME_MAX} autoFocus={!c} />
         </Field>
-        <Field label="Contact person" htmlFor="c-contact">
+        <Field label={tea ? "Owner name" : "Contact person"} htmlFor="c-contact">
           <Input id="c-contact" name="contactPerson" defaultValue={seed?.contactPerson ?? ""} maxLength={200} />
         </Field>
-        <Field label="Mobile" htmlFor="c-mobile">
+        <Field label={tea ? "Phone" : "Mobile"} htmlFor="c-mobile">
           <Input id="c-mobile" name="mobile" type="tel" inputMode="tel" defaultValue={seed?.mobile ?? ""} maxLength={40} />
         </Field>
         <Field label="Email" htmlFor="c-email" className="sm:col-span-2">
@@ -70,6 +73,15 @@ function CustomerFields({ customer, options, cancelHref, prefill = null }: Custo
         <legend className="mb-3 text-sm font-medium text-muted-foreground">Address and GST</legend>
         <Field label="Address" htmlFor="c-address" className="sm:col-span-2">
           <Textarea id="c-address" name="address" rows={2} defaultValue={seed?.address ?? ""} maxLength={1000} />
+        </Field>
+        <Field label="Area" htmlFor="c-area" hint={`The locality, e.g. Sundarapuram. Search by area to list every ${words.lower} there.`}>
+          <Input id="c-area" name="area" list="c-area-list" defaultValue={c?.area ?? ""} maxLength={80} autoComplete="off" />
+          {/* Names already used, so the same area is spelt the same way each time. */}
+          <datalist id="c-area-list">
+            {options.areas.map((a) => (
+              <option key={a} value={a} />
+            ))}
+          </datalist>
         </Field>
         <Field label="City" htmlFor="c-city">
           <Input id="c-city" name="city" defaultValue={seed?.city ?? ""} maxLength={100} />
@@ -151,8 +163,8 @@ function CustomerFields({ customer, options, cancelHref, prefill = null }: Custo
               defaultValue={c && c.openingBalance < 0 ? "we-owe" : "owes-us"}
               className="flex-1"
             >
-              <NativeSelectOption value="owes-us">Customer owes us</NativeSelectOption>
-              <NativeSelectOption value="we-owe">We owe customer</NativeSelectOption>
+              <NativeSelectOption value="owes-us">{words.one} owes us</NativeSelectOption>
+              <NativeSelectOption value="we-owe">We owe {words.lower}</NativeSelectOption>
             </NativeSelect>
           </div>
         </Field>
@@ -176,6 +188,9 @@ function CustomerFields({ customer, options, cancelHref, prefill = null }: Custo
             defaultValue={c?.paymentTermsDays ?? ""}
             placeholder="e.g. 30"
           />
+        </Field>
+        <Field label="Next due date" htmlFor="c-due" hint={`When the ${words.lower} should pay next. After this date, with money still owed, they show as late.`}>
+          <Input id="c-due" name="nextDueDate" type="date" defaultValue={c?.nextDueDate ?? ""} />
         </Field>
       </fieldset>
 
@@ -205,13 +220,15 @@ function CustomerFields({ customer, options, cancelHref, prefill = null }: Custo
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="active" defaultChecked={c.active} className="mt-0.5 size-5 accent-primary md:size-4" />
           <span>
-            Active customer{" "}
-            <InfoTip label="About active customers">Inactive customers are hidden from search but their history is kept.</InfoTip>
+            Active {words.lower}{" "}
+            <InfoTip label={`About active ${words.lower}s`}>
+              Inactive {words.lower}s are hidden from search but their history is kept.
+            </InfoTip>
           </span>
         </label>
       )}
 
-      <SaveRow state={state} pending={pending} dirty={dirty} label={c ? "Save changes" : "Add customer"}>
+      <SaveRow state={state} pending={pending} dirty={dirty} label={c ? "Save changes" : `Add ${words.lower}`}>
         <Link href={cancelHref} scroll={false} className={buttonVariants({ variant: "ghost" })}>
           Cancel
         </Link>

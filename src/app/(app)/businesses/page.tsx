@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OwnerOnly } from "@/components/users/user-bits";
 import { requireUser } from "@/server/auth";
-import { GST_MODE_LABELS, loadBusinesses } from "@/server/businesses";
+import { BUSINESS_KIND_LABELS, GST_MODE_LABELS, loadBusinesses } from "@/server/businesses";
 
 export const metadata: Metadata = { title: "Businesses" };
 
@@ -30,7 +30,7 @@ async function Body() {
             </span>
             <span className="text-sm text-muted-foreground">
               {b.dbName === null ? "Main business · " : ""}
-              {GST_MODE_LABELS[b.gstMode]}
+              {BUSINESS_KIND_LABELS[b.kind]} · {GST_MODE_LABELS[b.gstMode]}
             </span>
           </li>
         ))}

@@ -10,7 +10,7 @@ import { migrate } from "drizzle-orm/neon-serverless/migrator";
 
 import { BUSINESS_DB_NAME, databaseUrlFor, getDbFor, getMainDb } from "@/db";
 import { memberships, organizations, settings, users } from "@/db/schema";
-import type { GstMode } from "@/server/auth";
+import type { BusinessKind, GstMode } from "@/server/auth";
 
 /** A problem the person can fix; its message is safe to show. */
 export class BusinessInputError extends Error {}
@@ -22,17 +22,30 @@ export const GST_MODE_LABELS: Record<GstMode, string> = {
   both: "Both (choose on each bill)",
 };
 
+export const BUSINESS_KINDS: readonly BusinessKind[] = ["parts", "tea"];
+export const BUSINESS_KIND_LABELS: Record<BusinessKind, string> = {
+  parts: "Auto parts",
+  tea: "Tea powder",
+};
+
 export interface BusinessRow {
   id: number;
   name: string;
   gstMode: GstMode;
+  kind: BusinessKind;
   dbName: string | null;
 }
 
 /** Every business, main first. No auth check: callers check the person first. */
 export async function loadBusinesses(): Promise<BusinessRow[]> {
   return getMainDb()
-    .select({ id: organizations.id, name: organizations.name, gstMode: organizations.gstMode, dbName: organizations.dbName })
+    .select({
+      id: organizations.id,
+      name: organizations.name,
+      gstMode: organizations.gstMode,
+      kind: organizations.kind,
+      dbName: organizations.dbName,
+    })
     .from(organizations)
     .orderBy(asc(organizations.id));
 }
@@ -75,6 +88,11 @@ function readName(v: unknown): string {
   return name;
 }
 
+function readKind(v: unknown): BusinessKind {
+  if (typeof v === "string" && (BUSINESS_KINDS as readonly string[]).includes(v)) return v as BusinessKind;
+  throw new BusinessInputError("Choose what the business sells.");
+}
+
 function readGstMode(v: unknown): GstMode {
   if (typeof v === "string" && (GST_MODES as readonly string[]).includes(v)) return v as GstMode;
   throw new BusinessInputError("Choose GST, no GST, or both.");
@@ -93,9 +111,13 @@ function newDbName(name: string): string {
  * The person creating it becomes its owner. If any step fails, the new
  * database is removed again and nothing is listed.
  */
-export async function createBusiness(input: { name: unknown; gstMode: unknown }, creatorId: number): Promise<number> {
+export async function createBusiness(
+  input: { name: unknown; gstMode: unknown; kind: unknown },
+  creatorId: number,
+): Promise<number> {
   const name = readName(input.name);
   const gstMode = readGstMode(input.gstMode);
+  const kind = readKind(input.kind);
   const dbName = newDbName(name);
   const main = getMainDb();
 
@@ -118,7 +140,7 @@ export async function createBusiness(input: { name: unknown; gstMode: unknown },
       db.delete(organizations),
       db.insert(settings).values({ key: "business", value: { name } }),
     ]);
-    const [row] = await main.insert(organizations).values({ name, gstMode, dbName }).returning({ id: organizations.id });
+    const [row] = await main.insert(organizations).values({ name, gstMode, kind, dbName }).returning({ id: organizations.id });
     await main.insert(memberships).values({ userId: creatorId, orgId: row.id, role: "owner" });
     await syncPeopleCopies(dbName);
     return row.id;

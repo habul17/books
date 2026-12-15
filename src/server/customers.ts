@@ -2,13 +2,14 @@ import "server-only";
 
 import { connection } from "next/server";
 
-import { and, asc, count, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { col } from "@/db/sql";
 import { requireUser } from "@/server/auth";
 import { creditNotes, customerGroups, customers, customFields, invoices, payments, priceLists } from "@/db/schema";
 import type { CustomFieldDef } from "@/lib/custom-fields";
+import { matchingAreas } from "@/lib/customers/area-match";
 import { GST_STATES } from "@/lib/gst";
 
 export const CUSTOMER_LIMIT = 100;
@@ -35,33 +36,54 @@ export const customerBalance = sql<number>`(${col(customers.openingBalance)} + c
 ), 0))`.mapWith(Number);
 const balance = customerBalance;
 
+/** Days past the next due date while money is still owed; 0 when not late. */
+const daysLate = sql<number>`CASE
+  WHEN ${customers.nextDueDate} < (now() AT TIME ZONE 'Asia/Kolkata')::date AND ${balance} > 0.005
+  THEN (now() AT TIME ZONE 'Asia/Kolkata')::date - ${customers.nextDueDate}
+  ELSE 0 END`.mapWith(Number);
+
+/** Customers in any of these areas (compared without case). */
+const inAreas = (areas: string[]) =>
+  areas.length > 0 ? inArray(sql`lower(${customers.area})`, areas.map((a) => a.toLowerCase())) : undefined;
+
 export interface CustomerFilters {
   query: string;
   showInactive: boolean;
   groupId: number | null;
 }
 
-/** Every word must appear in the name, mobile, GSTIN, city or contact person. */
+/**
+ * Every word must appear in the name, mobile, GSTIN, city, area or contact person.
+ * Area names also match close spellings, so "sundrapuram" lists every shop in Sundarapuram.
+ */
 export async function searchCustomers(filters: CustomerFilters, limit = CUSTOMER_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const query = filters.query.trim().slice(0, 200);
+  const words = query.split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const knownAreas = words.length > 0 ? await listAreas() : [];
+  // The whole search may name one area, e.g. "rs puram" for "R.S. Puram".
+  const areaHits = query ? matchingAreas(query, knownAreas) : [];
+  const wordConditions: (SQL | undefined)[] = [];
   const conditions: (SQL | undefined)[] = [
     filters.showInactive ? undefined : eq(customers.active, true),
     filters.groupId ? eq(customers.groupId, filters.groupId) : undefined,
   ];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
-    conditions.push(
+    wordConditions.push(
       or(
         ilike(customers.name, like),
         ilike(customers.mobile, like),
         ilike(customers.gstin, like),
         ilike(customers.city, like),
+        ilike(customers.area, like),
         ilike(customers.contactPerson, like),
+        inAreas(matchingAreas(word, knownAreas)),
       ),
     );
   }
+  if (wordConditions.length > 0) conditions.push(or(and(...wordConditions), inAreas(areaHits)));
   const where = and(...conditions);
   const db = await getDb();
 
@@ -80,11 +102,13 @@ export async function searchCustomers(filters: CustomerFilters, limit = CUSTOMER
         name: customers.name,
         mobile: customers.mobile,
         city: customers.city,
+        area: customers.area,
         gstin: customers.gstin,
         active: customers.active,
         creditLimit: customers.creditLimit,
         groupName: customerGroups.name,
         balance,
+        daysLate,
       })
       .from(customers)
       .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
@@ -98,6 +122,8 @@ export async function searchCustomers(filters: CustomerFilters, limit = CUSTOMER
     total: countRows[0]?.total ?? 0,
     toReceive: Math.round((countRows[0]?.toReceive ?? 0) * 100) / 100,
     items,
+    /** The area names the search matched, to say "Shops in Sundarapuram". */
+    areas: areaHits,
   };
 }
 
@@ -115,6 +141,11 @@ export async function getCustomer(id: number) {
       groupName: customerGroups.name,
       groupPriceListId: customerGroups.priceListId,
       balance,
+      daysLate,
+      lastPaidOn: sql<string | null>`(
+        SELECT max(${col(payments.date)})::text FROM ${payments}
+        WHERE ${col(payments.customerId)} = ${col(customers.id)} AND ${col(payments.status)} = 'final'
+      )`,
     })
     .from(customers)
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
@@ -138,6 +169,8 @@ export async function getCustomer(id: number) {
     groupName: row.groupName,
     stateName: c.stateCode ? (GST_STATES[c.stateCode] ?? null) : null,
     balance: row.balance,
+    daysLate: row.daysLate,
+    lastPaidOn: row.lastPaidOn,
     overCreditLimit: c.creditLimit != null && row.balance > c.creditLimit,
     priceList: list ? { ...list, fromGroup: c.priceListId == null } : null,
   };
@@ -145,35 +178,49 @@ export async function getCustomer(id: number) {
 
 export type CustomerDetail = NonNullable<Awaited<ReturnType<typeof getCustomer>>>;
 
-/** Groups, live price lists and custom fields: everything the customer form needs. */
+/** Every area name in use, A–Z, spelt as first typed. */
+export async function listAreas(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db
+    .selectDistinctOn([sql`lower(${customers.area})`], { area: customers.area })
+    .from(customers)
+    .where(sql`${customers.area} IS NOT NULL`)
+    .orderBy(sql`lower(${customers.area})`, asc(customers.id));
+  return rows.map((r) => r.area ?? "");
+}
+
+/** Groups, live price lists, custom fields and areas: everything the customer form needs. */
 export async function getCustomerOptions() {
   await connection(); // Always read live data; never prerender at build time.
-  await requireUser();
+  const me = await requireUser();
   const db = await getDb();
-  const [groups, lists, fields] = await db.batch([
-    db
-      .select({
-        id: customerGroups.id,
-        name: customerGroups.name,
-        priceListId: customerGroups.priceListId,
-        customerCount: sql<number>`(
-          SELECT count(*) FROM ${customers} WHERE ${col(customers.groupId)} = ${col(customerGroups.id)}
-        )`.mapWith(Number),
-      })
-      .from(customerGroups)
-      .orderBy(sql`lower(${customerGroups.name})`),
-    db
-      .select({ id: priceLists.id, name: priceLists.name, enabled: priceLists.enabled })
-      .from(priceLists)
-      .where(isNull(priceLists.deletedAt))
-      .orderBy(asc(priceLists.sort), asc(priceLists.id)),
-    db
-      .select({ id: customFields.id, label: customFields.label, type: customFields.type, active: customFields.active })
-      .from(customFields)
-      .where(eq(customFields.entity, "customer"))
-      .orderBy(asc(customFields.sort), asc(customFields.id)),
+  const [[groups, lists, fields], areas] = await Promise.all([
+    db.batch([
+      db
+        .select({
+          id: customerGroups.id,
+          name: customerGroups.name,
+          priceListId: customerGroups.priceListId,
+          customerCount: sql<number>`(
+            SELECT count(*) FROM ${customers} WHERE ${col(customers.groupId)} = ${col(customerGroups.id)}
+          )`.mapWith(Number),
+        })
+        .from(customerGroups)
+        .orderBy(sql`lower(${customerGroups.name})`),
+      db
+        .select({ id: priceLists.id, name: priceLists.name, enabled: priceLists.enabled })
+        .from(priceLists)
+        .where(isNull(priceLists.deletedAt))
+        .orderBy(asc(priceLists.sort), asc(priceLists.id)),
+      db
+        .select({ id: customFields.id, label: customFields.label, type: customFields.type, active: customFields.active })
+        .from(customFields)
+        .where(eq(customFields.entity, "customer"))
+        .orderBy(asc(customFields.sort), asc(customFields.id)),
+    ]),
+    listAreas(),
   ]);
-  return { groups, priceLists: lists, fields: fields satisfies CustomFieldDef[] };
+  return { groups, priceLists: lists, fields: fields satisfies CustomFieldDef[], areas, kind: me.business.kind };
 }
 
 export type CustomerOptions = Awaited<ReturnType<typeof getCustomerOptions>>;

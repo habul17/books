@@ -103,3 +103,21 @@ describe("groupSchema", () => {
     expect(groupSchema.parse({ name: " Garages ", priceListId: "3" })).toEqual({ name: "Garages", priceListId: 3 });
   });
 });
+
+describe("parseCustomer area and next due date", () => {
+  it("keeps the area and the next due date", () => {
+    const r = parseCustomer(form({ area: "  Sundarapuram ", nextDueDate: "2026-12-20" }), []);
+    expect(r.value?.area).toBe("Sundarapuram");
+    expect(r.value?.nextDueDate).toBe("2026-12-20");
+  });
+
+  it("treats empty ones as not set", () => {
+    const r = parseCustomer(form({ area: " ", nextDueDate: "" }), []);
+    expect(r.value?.area).toBeNull();
+    expect(r.value?.nextDueDate).toBeNull();
+  });
+
+  it("rejects a date that is not real", () => {
+    expect(parseCustomer(form({ nextDueDate: "2026-02-30" }), []).error).toBe("Next due date does not look right");
+  });
+});

@@ -34,6 +34,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { customerWords, type BusinessKind } from "@/lib/customer-words";
+
 export interface AppModule {
   label: string;
   icon: LucideIcon;
@@ -132,15 +134,21 @@ export const MODULE_GROUPS: ModuleGroup[] = [
   },
 ];
 
+/** A tea business names the Customers screen "Shops". */
+const named = (m: AppModule, kind: BusinessKind): AppModule =>
+  m === CUSTOMERS ? { ...m, label: customerWords(kind).plural } : m;
+
 /** The menu groups this person may use: staff do not see owner-only screens. */
-export function moduleGroupsFor(isOwner: boolean): ModuleGroup[] {
-  return MODULE_GROUPS.map((g) => ({ ...g, modules: g.modules.filter((m) => isOwner || !m.ownerOnly) })).filter(
-    (g) => g.modules.length > 0,
-  );
+export function moduleGroupsFor(isOwner: boolean, kind: BusinessKind = "parts"): ModuleGroup[] {
+  return MODULE_GROUPS.map((g) => ({
+    ...g,
+    modules: g.modules.filter((m) => isOwner || !m.ownerOnly).map((m) => named(m, kind)),
+  })).filter((g) => g.modules.length > 0);
 }
 
 /** The phone's bottom tabs (the fifth tab is "More"). */
-export const TAB_MODULES: AppModule[] = [HOME, CUSTOMERS, INVOICES, ITEMS];
+export const tabModulesFor = (kind: BusinessKind): AppModule[] =>
+  [HOME, CUSTOMERS, INVOICES, ITEMS].map((m) => named(m, kind));
 
 /** True when `pathname` is inside the module at `href`. */
 export function isActive(pathname: string | null, href: string | null): boolean {
@@ -153,9 +161,12 @@ export function isActive(pathname: string | null, href: string | null): boolean 
 const MORE_SCREEN = { label: "More", href: "/more" };
 
 /** The section a screen belongs to, named in the phone's top bar. The longest matching address wins. */
-export function sectionFor(pathname: string | null): { label: string; href: string } | null {
+export function sectionFor(
+  pathname: string | null,
+  kind: BusinessKind = "parts",
+): { label: string; href: string } | null {
   let best: { label: string; href: string } | null = null;
-  for (const m of [...MODULE_GROUPS.flatMap((g) => g.modules), MORE_SCREEN]) {
+  for (const m of [...moduleGroupsFor(true, kind).flatMap((g) => g.modules), MORE_SCREEN]) {
     if (m.href && isActive(pathname, m.href) && (!best || m.href.length > best.href.length)) {
       best = { label: m.label, href: m.href };
     }
