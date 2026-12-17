@@ -37,7 +37,7 @@ async function Content({ params, searchParams }: Props) {
       <ListToolbar
         path={path}
         label={`Search ${plural.toLowerCase()}`}
-        placeholder="Search number, customer or mobile…"
+        placeholder="Search date, number, customer or mobile…"
         statusLabels={{ all: "All", open: "Open only", closed: "Closed only", cancelled: "Cancelled only" }}
       />
       <Suspense fallback={<SalesDocListSkeleton />}>

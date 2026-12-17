@@ -24,7 +24,7 @@ async function Content({ searchParams }: { searchParams: Promise<Params> }) {
   return (
     <>
       <p className="text-sm text-muted-foreground">Which invoice are the parts from?</p>
-      <ListToolbar path="/credit-notes/new" label="Search invoices" placeholder="Search invoice no, customer or mobile…" />
+      <ListToolbar path="/credit-notes/new" label="Search invoices" placeholder="Search date, invoice no, customer or mobile…" />
       <Suspense fallback={<InvoiceListSkeleton />}>
         <InvoiceList
           filters={{ query: first(params.q).slice(0, 200), status: "final", customerId: null }}

@@ -97,7 +97,7 @@ export default function BankingPage({ searchParams }: PageProps<"/banking">) {
           <ListToolbar
             path="/banking"
             label="Search entries"
-            placeholder="Search name, reference or notes…"
+            placeholder="Search date, name, reference or notes…"
             statusLabels={{ all: "All entries", final: "Active only", cancelled: "Cancelled only" }}
           />
         </Suspense>

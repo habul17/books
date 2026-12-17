@@ -8,6 +8,7 @@ import { users, vendorPayments, vendors } from "@/db/schema";
 import { requireUser } from "@/server/auth";
 
 import { vendorBalance } from "./vendors";
+import { onDate } from "@/server/search-date";
 
 export const VENDOR_PAYMENT_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -21,7 +22,7 @@ export interface VendorPaymentFilters {
   vendorId: number | null;
 }
 
-/** Every word must appear in the payment number, reference, vendor name or mobile. */
+/** Every word must appear in the payment number, reference, vendor name or mobile, or be its date. */
 export async function searchVendorPayments(filters: VendorPaymentFilters, limit = VENDOR_PAYMENT_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -34,6 +35,7 @@ export async function searchVendorPayments(filters: VendorPaymentFilters, limit 
     const like = `%${escapeLike(word)}%`;
     conditions.push(
       or(
+        onDate(vendorPayments.date, word),
         ilike(vendorPayments.number, like),
         ilike(vendorPayments.reference, like),
         ilike(vendors.name, like),

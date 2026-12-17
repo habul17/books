@@ -49,7 +49,7 @@ export default function DocumentsPage({ searchParams }: PageProps<"/documents">)
         <ListToolbar
           path="/documents"
           label="Search documents"
-          placeholder="Search name or notes…"
+          placeholder="Search date, name or notes…"
           filterLabel="Folder"
           statusLabels={{ all: "All folders", ...DOCUMENT_FOLDERS }}
         />

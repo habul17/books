@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { expenses, users, vendors } from "@/db/schema";
 import { requireUser } from "@/server/auth";
+import { onDate } from "@/server/search-date";
 
 export const EXPENSE_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -18,7 +19,7 @@ export interface ExpenseFilters {
   status: ExpenseStatusFilter;
 }
 
-/** Every word must appear in the expense number, category, paid to, reference or notes. */
+/** Every word must appear in the expense number, category, paid to, reference or notes, or be its date. */
 export async function searchExpenses(filters: ExpenseFilters, limit = EXPENSE_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -28,6 +29,7 @@ export async function searchExpenses(filters: ExpenseFilters, limit = EXPENSE_LI
     const like = `%${escapeLike(word)}%`;
     conditions.push(
       or(
+        onDate(expenses.date, word),
         ilike(expenses.number, like),
         ilike(expenses.category, like),
         ilike(expenses.paidTo, like),

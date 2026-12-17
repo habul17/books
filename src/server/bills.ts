@@ -12,6 +12,7 @@ import { loadBusiness } from "@/server/settings";
 
 import { productSearch, purchasePriceAt } from "./product-search";
 import { vendorBalance } from "./vendors";
+import { onDate } from "@/server/search-date";
 
 export const BILL_LIMIT = 100;
 const PICK_LIMIT = 15;
@@ -26,7 +27,7 @@ export interface BillFilters {
   vendorId: number | null;
 }
 
-/** Every word must appear in the vendor's bill number, vendor name or mobile. */
+/** Every word must appear in the vendor's bill number, vendor name or mobile, or be its date. */
 export async function searchBills(filters: BillFilters, limit = BILL_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -37,7 +38,7 @@ export async function searchBills(filters: BillFilters, limit = BILL_LIMIT) {
   ];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
-    conditions.push(or(ilike(bills.billNo, like), ilike(vendors.name, like), ilike(vendors.mobile, like)));
+    conditions.push(or(onDate(bills.date, word), ilike(bills.billNo, like), ilike(vendors.name, like), ilike(vendors.mobile, like)));
   }
   const where = and(...conditions);
   const db = await getDb();

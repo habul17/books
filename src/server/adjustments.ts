@@ -9,6 +9,7 @@ import { col } from "@/db/sql";
 import { requireUser } from "@/server/auth";
 
 import { productSearch } from "./product-search";
+import { onDate } from "@/server/search-date";
 
 export const ADJUSTMENT_LIMIT = 100;
 const PICK_LIMIT = 15;
@@ -22,7 +23,7 @@ export interface AdjustmentFilters {
   status: AdjustmentStatusFilter;
 }
 
-/** Every word must appear in the number, reason or notes, or in a part number or description on it. */
+/** Every word must appear in the number, reason or notes, or in a part number or description on it, or be its date. */
 export async function searchAdjustments(filters: AdjustmentFilters, limit = ADJUSTMENT_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -35,6 +36,7 @@ export async function searchAdjustments(filters: AdjustmentFilters, limit = ADJU
     const like = `%${escapeLike(word)}%`;
     conditions.push(
       or(
+        onDate(stockAdjustments.date, word),
         ilike(stockAdjustments.number, like),
         ilike(stockAdjustments.reason, like),
         ilike(stockAdjustments.notes, like),

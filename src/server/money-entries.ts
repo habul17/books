@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { moneyEntries, users } from "@/db/schema";
 import { MONEY_KIND_INFO, MONEY_KINDS, type MoneyEntryInput } from "@/lib/banking/entries";
 import { requireOwner } from "@/server/auth";
+import { onDate } from "@/server/search-date";
 
 export const MONEY_ENTRY_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -19,7 +20,7 @@ export interface MoneyEntryFilters {
   status: MoneyEntryStatusFilter;
 }
 
-/** Banking entries, newest first. Every word must appear in the kind, name, reference or notes. Owner only. */
+/** Banking entries, newest first. Every word must appear in the kind, name, reference or notes, or be its date. Owner only. */
 export async function searchMoneyEntries(filters: MoneyEntryFilters, limit = MONEY_ENTRY_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireOwner();
@@ -31,6 +32,7 @@ export async function searchMoneyEntries(filters: MoneyEntryFilters, limit = MON
     const kinds = MONEY_KINDS.filter((k) => MONEY_KIND_INFO[k].label.toLowerCase().includes(word.toLowerCase()));
     conditions.push(
       or(
+        onDate(moneyEntries.date, word),
         ilike(moneyEntries.party, like),
         ilike(moneyEntries.reference, like),
         ilike(moneyEntries.notes, like),

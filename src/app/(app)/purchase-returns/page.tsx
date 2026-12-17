@@ -47,7 +47,7 @@ export default function PurchaseReturnsPage({ searchParams }: PageProps<"/purcha
         <ListToolbar
           path="/purchase-returns"
           label="Search purchase returns"
-          placeholder="Search debit note no, vendor or bill no…"
+          placeholder="Search date, debit note no, vendor or bill no…"
           statusLabels={{ all: "All returns", final: "Active only", cancelled: "Cancelled only" }}
         />
       </Suspense>

@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { noteFiles, noteFolders, noteLocks, notes } from "@/db/schema";
 import { DELETED_DAYS, type FolderKey, NOTE_FILE_ID, type NoteNode } from "@/lib/notes/notes";
 import { requireUser } from "@/server/auth";
+import { indiaDate, onDate } from "@/server/search-date";
 
 const LIST_LIMIT = 1000;
 
@@ -67,7 +68,7 @@ async function loadList(userId: number, folder: FolderKey, query: string) {
   let where;
   if (query) {
     const like = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    where = and(mine, isNull(notes.deletedAt), or(ilike(notes.title, like), ilike(notes.searchText, like)));
+    where = and(mine, isNull(notes.deletedAt), or(onDate(indiaDate(notes.editedAt), query), ilike(notes.title, like), ilike(notes.searchText, like)));
   } else if (folder === "deleted") where = and(mine, isNotNull(notes.deletedAt));
   else if (folder === "all") where = and(mine, isNull(notes.deletedAt));
   else if (folder === "notes") where = and(mine, isNull(notes.deletedAt), isNull(notes.folderId));

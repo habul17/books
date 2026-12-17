@@ -10,6 +10,7 @@ import { requireUser } from "@/server/auth";
 import { customerBalance } from "./customers";
 import { loadPaymentProfits } from "./payment-profit";
 import { canChangeToday } from "@/lib/edit-window";
+import { onDate } from "@/server/search-date";
 
 export const PAYMENT_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -23,7 +24,7 @@ export interface PaymentFilters {
   customerId: number | null;
 }
 
-/** Every word must appear in the receipt number, reference, customer name or mobile. */
+/** Every word must appear in the receipt number, reference, customer name or mobile, or be its date. */
 export async function searchPayments(filters: PaymentFilters, limit = PAYMENT_LIMIT, { withProfit = false } = {}) {
   await connection(); // Always read live data; never prerender at build time.
   const user = await requireUser();
@@ -36,6 +37,7 @@ export async function searchPayments(filters: PaymentFilters, limit = PAYMENT_LI
     const like = `%${escapeLike(word)}%`;
     conditions.push(
       or(
+        onDate(payments.date, word),
         ilike(payments.number, like),
         ilike(payments.reference, like),
         ilike(customers.name, like),

@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { bills, purchaseOrderLines, purchaseOrders, users, vendors } from "@/db/schema";
 import type { PurchaseOrderStatus } from "@/lib/purchase-orders/validation";
 import { requireUser } from "@/server/auth";
+import { onDate } from "@/server/search-date";
 
 export const PURCHASE_ORDER_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -18,7 +19,7 @@ export interface PurchaseOrderFilters {
   vendorId: number | null;
 }
 
-/** Every word must appear in the order number, vendor name or mobile. */
+/** Every word must appear in the order number, vendor name or mobile, or be its date. */
 export async function searchPurchaseOrders(filters: PurchaseOrderFilters, limit = PURCHASE_ORDER_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -29,7 +30,7 @@ export async function searchPurchaseOrders(filters: PurchaseOrderFilters, limit 
   ];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
-    conditions.push(or(ilike(purchaseOrders.number, like), ilike(vendors.name, like), ilike(vendors.mobile, like)));
+    conditions.push(or(onDate(purchaseOrders.date, word), ilike(purchaseOrders.number, like), ilike(vendors.name, like), ilike(vendors.mobile, like)));
   }
   const where = and(...conditions);
   const db = await getDb();

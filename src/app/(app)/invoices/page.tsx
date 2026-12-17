@@ -62,7 +62,7 @@ export default function InvoicesPage({ searchParams }: PageProps<"/invoices">) {
         <ListToolbar
           path="/invoices"
           label="Search invoices"
-          placeholder="Search invoice no, customer or mobile…"
+          placeholder="Search date, invoice no, customer or mobile…"
           filterLabel="Show"
           chips
           statusLabels={{

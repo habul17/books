@@ -41,7 +41,7 @@ export default function CreditNotesPage({ searchParams }: PageProps<"/credit-not
         <ListToolbar
           path="/credit-notes"
           label="Search credit notes"
-          placeholder="Search credit note no, invoice no, customer or mobile…"
+          placeholder="Search date, credit note no, invoice no, customer or mobile…"
           statusLabels={{ all: "All credit notes", final: "Active only", cancelled: "Cancelled only" }}
         />
       </Suspense>

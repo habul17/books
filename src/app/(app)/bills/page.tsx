@@ -46,7 +46,7 @@ export default function BillsPage({ searchParams }: PageProps<"/bills">) {
         <ListToolbar
           path="/bills"
           label="Search bills"
-          placeholder="Search bill no, vendor or mobile…"
+          placeholder="Search date, bill no, vendor or mobile…"
           statusLabels={{ all: "All bills", final: "Active only", cancelled: "Cancelled only" }}
         />
       </Suspense>

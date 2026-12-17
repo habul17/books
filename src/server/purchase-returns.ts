@@ -8,6 +8,7 @@ import { purchaseReturnLines, purchaseReturns, users, vendors } from "@/db/schem
 import { requireUser } from "@/server/auth";
 
 import { vendorBalance } from "./vendors";
+import { onDate } from "@/server/search-date";
 
 export const PURCHASE_RETURN_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -21,7 +22,7 @@ export interface PurchaseReturnFilters {
   vendorId: number | null;
 }
 
-/** Every word must appear in the debit note number, the vendor's name or the bill reference. */
+/** Every word must appear in the debit note number, the vendor's name or the bill reference, or be its date. */
 export async function searchPurchaseReturns(filters: PurchaseReturnFilters, limit = PURCHASE_RETURN_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -34,7 +35,7 @@ export async function searchPurchaseReturns(filters: PurchaseReturnFilters, limi
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
     conditions.push(
-      or(ilike(purchaseReturns.number, like), ilike(purchaseReturns.vendorName, like), ilike(purchaseReturns.billRef, like)),
+      or(onDate(purchaseReturns.date, word), ilike(purchaseReturns.number, like), ilike(purchaseReturns.vendorName, like), ilike(purchaseReturns.billRef, like)),
     );
   }
   const where = and(...conditions);

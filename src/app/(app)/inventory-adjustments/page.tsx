@@ -45,7 +45,7 @@ export default function AdjustmentsPage({ searchParams }: PageProps<"/inventory-
         <ListToolbar
           path="/inventory-adjustments"
           label="Search adjustments"
-          placeholder="Search reason, number, part no or name…"
+          placeholder="Search date, reason, number, part no or name…"
           statusLabels={{ all: "All adjustments", final: "Active only", cancelled: "Cancelled only" }}
         />
       </Suspense>

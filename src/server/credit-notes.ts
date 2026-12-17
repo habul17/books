@@ -9,6 +9,7 @@ import { requireUser } from "@/server/auth";
 
 import { returnedQty } from "./credit-note-writes";
 import { customerBalance } from "./customers";
+import { onDate } from "@/server/search-date";
 
 export const CREDIT_NOTE_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -23,7 +24,7 @@ export interface CreditNoteFilters {
   invoiceId?: number | null;
 }
 
-/** Every word must appear in the credit note number, invoice number, customer name or mobile. */
+/** Every word must appear in the credit note number, invoice number, customer name or mobile, or be its date. */
 export async function searchCreditNotes(filters: CreditNoteFilters, limit = CREDIT_NOTE_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -38,6 +39,7 @@ export async function searchCreditNotes(filters: CreditNoteFilters, limit = CRED
     const like = `%${escapeLike(word)}%`;
     conditions.push(
       or(
+        onDate(creditNotes.date, word),
         ilike(creditNotes.number, like),
         ilike(invoices.number, like),
         ilike(creditNotes.customerName, like),

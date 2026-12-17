@@ -40,7 +40,7 @@ export default function ExpensesPage({ searchParams }: PageProps<"/expenses">) {
         <ListToolbar
           path="/expenses"
           label="Search expenses"
-          placeholder="Search category, paid to, number or notes…"
+          placeholder="Search date, category, paid to, number or notes…"
           statusLabels={{ all: "All expenses", final: "Active only", cancelled: "Cancelled only" }}
         />
       </Suspense>

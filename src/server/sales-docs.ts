@@ -10,6 +10,7 @@ import { sortByPartNo } from "@/lib/invoices/line-order";
 import type { SalesDocKind, SalesDocStatus } from "@/lib/sales-docs/kinds";
 import { EWAY_BILL_LIMIT } from "@/lib/transport";
 import { requireUser } from "@/server/auth";
+import { onDate } from "@/server/search-date";
 
 export const SALES_DOC_LIMIT = 100;
 const EWAY_LIMIT = 200;
@@ -21,7 +22,7 @@ export interface SalesDocFilters {
   status: SalesDocStatus | "all";
 }
 
-/** Every word must appear in the number, customer name or mobile. */
+/** Every word must appear in the number, customer name or mobile, or be its date. */
 export async function searchSalesDocs(kind: SalesDocKind, filters: SalesDocFilters, limit = SALES_DOC_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -33,7 +34,7 @@ export async function searchSalesDocs(kind: SalesDocKind, filters: SalesDocFilte
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
     conditions.push(
-      or(ilike(salesDocs.number, like), ilike(salesDocs.customerName, like), ilike(salesDocs.customerMobile, like)),
+      or(onDate(salesDocs.date, word), ilike(salesDocs.number, like), ilike(salesDocs.customerName, like), ilike(salesDocs.customerMobile, like)),
     );
   }
   const where = and(...conditions);

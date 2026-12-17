@@ -31,6 +31,7 @@ import { billScanReady } from "./bill-scan";
 import { customerBalance } from "./customers";
 import { highestPurchasePrice, productSearch, purchasePriceAt, referencePrice } from "./product-search";
 import { canChangeToday } from "@/lib/edit-window";
+import { onDate } from "@/server/search-date";
 
 export const INVOICE_LIMIT = 100;
 const PICK_LIMIT = 15;
@@ -47,7 +48,7 @@ export interface InvoiceFilters {
   customerId: number | null;
 }
 
-/** Every word must appear in the invoice number, customer name or mobile. */
+/** Every word must appear in the invoice number, customer name or mobile, or be its date. */
 export async function searchInvoices(filters: InvoiceFilters, limit = INVOICE_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
@@ -66,7 +67,7 @@ export async function searchInvoices(filters: InvoiceFilters, limit = INVOICE_LI
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
     conditions.push(
-      or(ilike(invoices.number, like), ilike(invoices.customerName, like), ilike(invoices.customerMobile, like)),
+      or(onDate(invoices.date, word), ilike(invoices.number, like), ilike(invoices.customerName, like), ilike(invoices.customerMobile, like)),
     );
   }
   const where = and(...conditions);

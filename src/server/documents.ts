@@ -19,6 +19,7 @@ import {
 } from "@/db/schema";
 import { DOCUMENT_STORAGE_LIMIT, type DocumentFolder } from "@/lib/documents/documents";
 import { isOwner, requireUser, type CurrentUser } from "@/server/auth";
+import { indiaDate, onDate } from "@/server/search-date";
 
 export const DOCUMENT_LIMIT = 200;
 const replacer = alias(users, "replacer");
@@ -68,7 +69,7 @@ const listColumns = {
   createdAt: documents.createdAt,
 };
 
-/** Every word must appear in the name or the notes. Newest first. */
+/** Every word must appear in the name or the notes, or be its date. Newest first. */
 export async function searchDocuments(filters: DocumentFilters, limit = DOCUMENT_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   const user = await requireUser();
@@ -88,7 +89,7 @@ export async function searchDocuments(filters: DocumentFilters, limit = DOCUMENT
   ];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;
-    conditions.push(or(ilike(documents.title, like), ilike(documents.notes, like)));
+    conditions.push(or(onDate(sql`coalesce(${documents.docDate}, ${indiaDate(documents.createdAt)})`, word), ilike(documents.title, like), ilike(documents.notes, like)));
   }
   const where = and(...conditions);
   const db = await getDb();

@@ -41,7 +41,7 @@ export default function PurchaseOrdersPage({ searchParams }: PageProps<"/purchas
         <ListToolbar
           path="/purchase-orders"
           label="Search purchase orders"
-          placeholder="Search order no, vendor or mobile…"
+          placeholder="Search date, order no, vendor or mobile…"
           statusLabels={{ all: "All", open: "Open only", closed: "Closed only", cancelled: "Cancelled only" }}
         />
       </Suspense>

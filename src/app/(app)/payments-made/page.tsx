@@ -41,7 +41,7 @@ export default function PaymentsMadePage({ searchParams }: PageProps<"/payments-
         <ListToolbar
           path="/payments-made"
           label="Search payments made"
-          placeholder="Search payment no, vendor, mobile or reference…"
+          placeholder="Search date, payment no, vendor, mobile or reference…"
           statusLabels={{ all: "All payments", final: "Active only", cancelled: "Cancelled only" }}
         />
       </Suspense>
