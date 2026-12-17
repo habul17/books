@@ -122,6 +122,15 @@ function CustomerFields({ customer, options, cancelHref, prefill = null }: Custo
             ))}
           </NativeSelect>
         </Field>
+        {options.gstMode !== "non_gst" && (
+          <label className="flex items-start gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" name="nonGst" defaultChecked={c?.nonGst ?? false} className="mt-0.5 size-5 accent-primary md:size-4" />
+            <span>
+              Non-GST supply by default
+              <span className="block text-xs text-muted-foreground">New bills start without GST. You can still change it on each bill.</span>
+            </span>
+          </label>
+        )}
       </fieldset>
 
       <fieldset className="grid gap-4 sm:grid-cols-2">

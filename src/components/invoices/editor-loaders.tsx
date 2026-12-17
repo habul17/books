@@ -136,6 +136,7 @@ export async function NewInvoiceEditor({
     paymentType: "credit",
     priceListId: customer?.priceListId ?? options.defaultPriceListId,
     placeOfSupply: null,
+    nonGst: customer?.nonGst ?? false,
     notes: "",
     extra: {},
     lines: [],
@@ -209,6 +210,7 @@ export async function NewSalesDocEditor({
         walkInMobile: "",
         priceListId: picked?.priceListId ?? options.defaultPriceListId,
         placeOfSupply: null,
+        nonGst: picked?.nonGst ?? false,
         notes: "",
         lines: [],
       };

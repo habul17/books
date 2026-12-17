@@ -62,6 +62,12 @@ describe("parseCustomer", () => {
     expect(value).toMatchObject({ gstin: GSTIN, stateCode: "33" });
   });
 
+  it("reads the default bill: Non-GST only when picked", () => {
+    expect(parseCustomer(form(), []).value?.nonGst).toBe(false);
+    expect(parseCustomer(form({ nonGst: "false" }), []).value?.nonGst).toBe(false);
+    expect(parseCustomer(form({ nonGst: "on" }), []).value?.nonGst).toBe(true);
+  });
+
   it("stores money we owe the customer as a negative opening balance", () => {
     expect(parseCustomer(form({ openingBalance: "1,500", balanceSide: "we-owe" }), []).value?.openingBalance).toBe(
       -1500,

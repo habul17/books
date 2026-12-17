@@ -128,6 +128,7 @@ export async function CustomerPanel({ id, backHref, editHref }: { id: number; ba
     { label: "GSTIN", value: c.gstin && <span className="font-mono">{c.gstin}</span> },
     { label: "Address", value: address, stacked: true },
     { label: "State", value: c.stateName && `${c.stateName} (${c.stateCode})` },
+    { label: "Default bill", value: c.nonGst && options.gstMode !== "non_gst" ? "Non-GST" : null },
     {
       label: "Price list",
       value: c.priceList && (

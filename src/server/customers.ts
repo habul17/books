@@ -223,7 +223,7 @@ export async function getCustomerOptions() {
     ]),
     listAreas(),
   ]);
-  return { groups, priceLists: lists, fields: fields satisfies CustomFieldDef[], areas, kind: me.business.kind };
+  return { groups, priceLists: lists, fields: fields satisfies CustomFieldDef[], areas, kind: me.business.kind, gstMode: me.business.gstMode };
 }
 
 export type CustomerOptions = Awaited<ReturnType<typeof getCustomerOptions>>;

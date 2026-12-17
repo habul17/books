@@ -232,6 +232,8 @@ const pickedCustomerColumns = {
   city: customers.city,
   mobile: customers.mobile,
   stateCode: customers.stateCode,
+  /** New bills for them start as Non-GST. */
+  nonGst: customers.nonGst,
   priceListId: sql<number | null>`coalesce(${customers.priceListId}, ${customerGroups.priceListId})`,
   creditLimit: customers.creditLimit,
   balance: customerBalance,

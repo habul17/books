@@ -1,0 +1,1 @@
+ALTER TABLE "customers" ADD COLUMN "non_gst" boolean DEFAULT false NOT NULL;

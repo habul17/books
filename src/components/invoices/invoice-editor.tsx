@@ -343,7 +343,12 @@ export function InvoiceEditor({
     if (c) {
       setPaymentType("credit");
       const listId = c.priceListId ?? options.defaultPriceListId;
-      if (listId !== priceListId) void changePriceList(listId);
+      // The customer's default decides GST or Non-GST; the switch on the bill can still change it.
+      const next = options.alwaysNonGst || c.nonGst;
+      setNonGst(next);
+      if (next) setPriceListId(listId);
+      // Back to GST after a markup: the rows go back to the price list's prices.
+      else if (listId !== priceListId || (nonGst && markup.trim() !== "")) void changePriceList(listId);
     }
   };
 
@@ -358,6 +363,7 @@ export function InvoiceEditor({
       setSupply(null);
       setPaymentType("credit");
       setPriceListId(scan.priceListId);
+      setNonGst(options.alwaysNonGst || scan.customer.nonGst);
     }
     setLines((ls) => {
       let next = ls.filter((l) => l.productId != null || l.description.trim() !== "");

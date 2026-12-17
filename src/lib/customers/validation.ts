@@ -93,6 +93,8 @@ const customerBase = z.object({
   pincode,
   area: optionalText(80, "Area"),
   gstin: optionalText(20, "GSTIN"),
+  /** The default for new bills: true starts them as Non-GST. */
+  nonGst: checkbox,
   groupId: optionalId,
   priceListId: optionalId,
   openingBalance: optionalMoney("Opening balance", -MONEY_MAX),

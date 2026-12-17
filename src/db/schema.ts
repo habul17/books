@@ -259,6 +259,8 @@ export const customers = pgTable(
     /** Locality inside the city, e.g. "Sundarapuram"; typed freely. */
     area: text("area"),
     gstin: text("gstin"),
+    /** New bills for this customer start as Non-GST; each bill can still be switched. */
+    nonGst: boolean("non_gst").notNull().default(false),
     groupId: integer("group_id").references(() => customerGroups.id, { onDelete: "restrict" }),
     /** Overrides the group's price list when set. */
     priceListId: integer("price_list_id").references(() => priceLists.id, { onDelete: "restrict" }),
