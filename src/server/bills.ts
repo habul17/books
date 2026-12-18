@@ -46,7 +46,8 @@ export async function searchBills(filters: BillFilters, limit = BILL_LIMIT) {
     db
       .select({
         count: sql<number>`count(*)`.mapWith(Number),
-        total: sql<number>`coalesce(sum(${bills.grandTotal}) FILTER (WHERE ${bills.status} = 'final'), 0)`.mapWith(Number),
+        // What is owed: each bill's total less the vendor's discount, for bills not cancelled.
+        total: sql<number>`coalesce(sum(${bills.grandTotal} - ${bills.discount}) FILTER (WHERE ${bills.status} = 'final'), 0)`.mapWith(Number),
       })
       .from(bills)
       .innerJoin(vendors, eq(vendors.id, bills.vendorId))
@@ -60,6 +61,7 @@ export async function searchBills(filters: BillFilters, limit = BILL_LIMIT) {
         vendorId: bills.vendorId,
         vendorName: vendors.name,
         grandTotal: bills.grandTotal,
+        discount: bills.discount,
         nonGst: bills.nonGst,
         status: bills.status,
       })

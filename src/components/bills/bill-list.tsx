@@ -3,6 +3,7 @@ import { cn } from "cn";
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { billOwed } from "@/lib/bills/owed";
 import { formatDate, formatMoney } from "@/lib/format";
 import { searchBills, type BillFilters } from "@/server/bills";
 
@@ -12,7 +13,7 @@ export async function BillList({ filters, limit }: { filters: BillFilters; limit
     <section aria-label="Bills" className="flex flex-col gap-2">
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {count === items.length ? `${count} bill${count === 1 ? "" : "s"}` : `Showing ${items.length} of ${count}`}
-        {count > 0 && <> · total {formatMoney(total)}</>}
+        {count > 0 && <> · to pay {formatMoney(total)}</>}
       </p>
       {items.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-foreground/15 p-8 text-center text-sm text-muted-foreground">
@@ -31,11 +32,12 @@ export async function BillList({ filters, limit }: { filters: BillFilters; limit
               >
                 <span className="font-medium break-words">{b.vendorName}</span>
                 <span className={cn("text-right font-medium tabular-nums", b.status === "cancelled" && "line-through")}>
-                  {formatMoney(b.grandTotal)}
+                  {formatMoney(billOwed(b))}
                 </span>
                 <span className="text-[0.8125rem] leading-snug break-words text-muted-foreground">
                   <span className="font-mono">{b.billNo}</span> · <span className="whitespace-nowrap">{formatDate(b.date)}</span>
                   {b.dueDate && <> · due <span className="whitespace-nowrap">{formatDate(b.dueDate)}</span></>}
+                  {b.discount > 0 && <> · less {formatMoney(b.discount)} discount</>}
                   {b.nonGst && <> · Non-GST</>}
                 </span>
                 <span className="flex justify-end">
