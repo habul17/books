@@ -16,6 +16,13 @@ import { purchasePriceAt } from "./product-search";
 /** A problem with what the user entered; the message is safe to show. */
 export class AdjustmentInputError extends Error {}
 
+/** An item typed as 0 changes nothing, so it is left out (on an edit, that takes it off). */
+function keptLines(lines: AdjustmentInput["lines"]): AdjustmentInput["lines"] {
+  const kept = lines.filter((l) => l.qty !== 0);
+  if (!kept.length) throw new AdjustmentInputError("Nothing changes: every item is 0.");
+  return kept;
+}
+
 /** Key for the lock that hands out adjustment numbers one at a time. */
 const ADJUSTMENT_NUMBER_LOCK = 72_810_006;
 
@@ -40,7 +47,7 @@ export async function createAdjustment(input: AdjustmentInput, userId: number): 
       .for("update", { of: products });
     const byId = new Map(found.map((p) => [p.id, p]));
 
-    const lines = input.lines.map((l, i) => {
+    const lines = keptLines(input.lines).map((l, i) => {
       const p = byId.get(l.productId);
       if (!p) throw new AdjustmentInputError(`Item ${i + 1} was not found. Please remove it and add it again.`);
       const after = round3(p.stockQty + l.qty);
@@ -185,7 +192,7 @@ export async function updateAdjustment(id: number, input: AdjustmentInput, userI
     // Stock as it would be without this adjustment.
     const base = (productId: number) => round3((byId.get(productId)?.stockQty ?? 0) - (oldQty.get(productId) ?? 0));
 
-    const lines = input.lines.map((l, i) => {
+    const lines = keptLines(input.lines).map((l, i) => {
       const p = byId.get(l.productId);
       if (!p) throw new AdjustmentInputError(`Item ${i + 1} was not found. Please remove it and add it again.`);
       const before = base(p.id);

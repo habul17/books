@@ -19,7 +19,6 @@ const lineSchema = z.object({
   productId: z.number().int().positive("item is not valid"),
   qty: z
     .number({ error: "quantity is not valid" })
-    .refine((n) => n !== 0, "enter how many to add or take out")
     .refine((n) => Math.abs(n) <= 1_000_000, "quantity is too large")
     .refine((n) => Math.abs(Math.round(n * 1000) - n * 1000) < 1e-6, "quantity can have at most 3 decimals"),
 });

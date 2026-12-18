@@ -103,7 +103,7 @@ export function AdjustmentForm({ initial, scanReady = false }: { initial: Adjust
     setError(null);
     const bad = lines.findIndex((l) => {
       const c = num(l.change);
-      return c == null || c === 0;
+      return c == null;
     });
     if (bad >= 0) return setError(`Item ${bad + 1}: enter the new count or how many to add or take out.`);
     const negative = lines.find((l) => round3(l.item.stockQty + (num(l.change) ?? 0)) < 0);
@@ -229,6 +229,11 @@ export function AdjustmentForm({ initial, scanReady = false }: { initial: Adjust
                       />
                     </label>
                   </div>
+                  {change === 0 && (
+                    <p className="text-right text-sm text-muted-foreground">
+                      {editing ? "0: saving takes this item off the adjustment." : "0: this item is left out."}
+                    </p>
+                  )}
                   {change != null && change !== 0 && after != null && (
                     <p className={cn("text-right text-sm tabular-nums", after < 0 && "text-destructive")}>
                       <span className="text-muted-foreground">
