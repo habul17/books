@@ -19,6 +19,7 @@ import { type PricedLine, PriceCheckBar, PriceCheckDialog, PriceHint } from "./p
 import { AddScannedPart, AddScannedVendor } from "./scan-adds";
 import { InfoTip } from "@/components/ui/info-tip";
 import { comparePrice, type LastBillPrice, netRate, summarizePrices } from "@/lib/bills/price-check";
+import { billOwed } from "@/lib/bills/owed";
 import type { ScanFlag } from "@/lib/bills/scan";
 import { formatMoney, formatQty } from "@/lib/format";
 import { calcInvoice, taxTypeFor } from "@/lib/invoices/math";
@@ -238,6 +239,8 @@ export function BillEditor({
       ),
     );
 
+  /** The cash discount typed so far; the total at the bottom follows it at once. */
+  const discountOff = isOrder ? 0 : Math.max(0, num(discount) ?? 0);
   const gap = printedTotal == null ? null : Math.round((totals.grandTotal - printedTotal) * 100) / 100;
   // A total below the printed one by about what the lowered prices took off is that discount, not a misread.
   const totalGap = gap != null && lowered >= 0.01 && Math.abs(gap + lowered) < 1 ? 0 : gap;
@@ -248,7 +251,7 @@ export function BillEditor({
     // A scanned row without a part would not reach stock or prices.
     const noPart = lines.findIndex((l) => l.productId == null && l.flags?.some((f) => f.kind === "part"));
     if (noPart >= 0) return setError(`Item ${noPart + 1}: pick the part, or remove this row`);
-    if (!isOrder && discount.trim() !== "" && num(discount) == null) return setError("Discount: enter an amount in rupees, like 500");
+    if (!isOrder && discount.trim() !== "" && num(discount) == null) return setError("Cash discount: enter an amount in rupees, like 500");
     const bad = lines.findIndex((l) => num(l.qty) == null || num(l.rate) == null);
     if (bad >= 0) return setError(`Item ${bad + 1}: enter the quantity and rate`);
     const items = lines.map((l) => ({
@@ -505,7 +508,7 @@ export function BillEditor({
 
       {!isOrder && (
         <Field
-          label="Discount (₹, optional)"
+          label="Cash discount (₹, optional)"
           htmlFor="b-discount"
           hint="Taken off what you owe this vendor. The GST and the parts' cost stay as on the bill."
         >
@@ -534,8 +537,15 @@ export function BillEditor({
           Cancel
         </Link>
         <div className="min-w-32 flex-1 text-right text-sm">
-          <span className="text-muted-foreground">{isOrder ? "Order total " : "Bill total "}</span>
-          <span className="text-lg font-semibold tabular-nums">{formatMoney(totals.grandTotal)}</span>
+          <span className="text-muted-foreground">{isOrder ? "Order total " : discountOff > 0 ? "To pay " : "Bill total "}</span>
+          <span className="text-lg font-semibold tabular-nums">
+            {formatMoney(billOwed({ grandTotal: totals.grandTotal, discount: discountOff }))}
+          </span>
+          {discountOff > 0 && (
+            <span className="block text-xs font-medium">
+              Bill {formatMoney(totals.grandTotal)} − {formatMoney(discountOff)} cash discount
+            </span>
+          )}
           {lines.length > 0 && (
             <span className="block text-xs text-muted-foreground">
               Taxable {formatMoney(totals.taxableTotal)} + GST{" "}
@@ -546,12 +556,6 @@ export function BillEditor({
           {!isOrder && lowered >= 0.01 && (
             <span className="block text-xs font-medium text-emerald-700 dark:text-emerald-400">
               Lowered prices took {formatMoney(lowered)} off the bill
-            </span>
-          )}
-          {!isOrder && (num(discount) ?? 0) > 0 && (
-            <span className="block text-xs font-medium">
-              Less discount {formatMoney(num(discount) ?? 0)} · To pay{" "}
-              {formatMoney(Math.round((totals.grandTotal - (num(discount) ?? 0)) * 100) / 100)}
             </span>
           )}
           {totalGap != null && lines.length > 0 && (

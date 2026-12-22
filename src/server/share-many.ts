@@ -48,7 +48,7 @@ export async function billsToShare(period: Period) {
       number: bills.billNo,
       date: bills.date,
       name: vendors.name,
-      amount: bills.grandTotal,
+      amount: sql<number>`${bills.grandTotal} - ${bills.discount}`.mapWith(Number),
       status: bills.status,
       files: sql<number>`coalesce(${files.count}, 0)`.mapWith(Number),
     })

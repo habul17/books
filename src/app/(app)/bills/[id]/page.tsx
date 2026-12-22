@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VendorBalance } from "@/components/vendors/vendor-balance";
+import { billOwed } from "@/lib/bills/owed";
 import { formatDate, formatMoney, formatQty } from "@/lib/format";
 import { getBill } from "@/server/bills";
 import { searchDocuments } from "@/server/documents";
@@ -156,11 +157,11 @@ async function Bill({
           </>
         )}
         {b.roundOff !== 0 && <Row label="Round off" value={b.roundOff} />}
-        <Row label="Total" value={b.grandTotal} strong />
+        <Row label={b.discount > 0 ? "Bill total" : "Total"} value={b.grandTotal} strong={b.discount === 0} />
         {b.discount > 0 && (
           <>
-            <Row label="Less: discount" value={-b.discount} />
-            <Row label="To pay" value={Math.round((b.grandTotal - b.discount) * 100) / 100} strong />
+            <Row label="Less: cash discount" value={-b.discount} />
+            <Row label="To pay" value={billOwed(b)} strong />
           </>
         )}
       </dl>

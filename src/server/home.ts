@@ -80,7 +80,7 @@ async function monthFigures(p: Period) {
       .from(invoices)
       .where(and(eq(invoices.status, "final"), between(invoices.date, p.from, p.to))),
     db
-      .select({ value: sum(sql`${bills.grandTotal}`) })
+      .select({ value: sum(sql`${bills.grandTotal} - ${bills.discount}`) })
       .from(bills)
       .where(and(eq(bills.status, "final"), between(bills.date, p.from, p.to))),
     db
@@ -199,7 +199,7 @@ async function salesFigures(today: string, months: string[]) {
       .where(and(eq(invoices.status, "final"), gte(invoices.date, since)))
       .groupBy(month(invoices.date)),
     db
-      .select({ month: month(bills.date), value: sum(sql`${bills.grandTotal}`) })
+      .select({ month: month(bills.date), value: sum(sql`${bills.grandTotal} - ${bills.discount}`) })
       .from(bills)
       .where(and(eq(bills.status, "final"), gte(bills.date, since)))
       .groupBy(month(bills.date)),
