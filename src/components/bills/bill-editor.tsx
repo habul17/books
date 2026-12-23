@@ -112,8 +112,7 @@ export function BillEditor({
   const [roundTotal, setRoundTotal] = useState(initial.roundTotal);
   const [nonGst, setNonGst] = useState(initial.nonGst ?? false);
   const [notes, setNotes] = useState(initial.notes);
-  const firstNet = useRef(new Map<string, number>());
-  const seenRows = useRef(new Set<string>());
+  const [firstNet, setFirstNet] = useState<ReadonlyMap<string, number>>(new Map());
   const [discount, setDiscount] = useState(initial.discount ? String(initial.discount) : "");
   const [lines, setLines] = useState(initial.lines);
   const [error, setError] = useState<string | null>(null);
@@ -169,17 +168,21 @@ export function BillEditor({
 
   // Each row's price when it first appeared (scanned, picked or saved), so lowering it shows as a discount.
   // A row that arrives without a price has nothing to compare with, so typing one in is not a discount.
-  for (const l of lines) {
-    if (seenRows.current.has(l.key)) continue;
-    seenRows.current.add(l.key);
-    const net = (num(l.rate) ?? 0) * (1 - (num(l.discountPct) ?? 0) / 100);
-    if (net > 0) firstNet.current.set(l.key, net);
+  // Kept as 0 for such a row, so it is not looked at again.
+  const newRows = lines.filter((l) => !firstNet.has(l.key));
+  if (newRows.length > 0) {
+    setFirstNet(
+      new Map([
+        ...firstNet,
+        ...newRows.map((l) => [l.key, (num(l.rate) ?? 0) * (1 - (num(l.discountPct) ?? 0) / 100)] as const),
+      ]),
+    );
   }
   const lowered = Math.round(
     lines.reduce((sum, l) => {
       const net = (num(l.rate) ?? 0) * (1 - (num(l.discountPct) ?? 0) / 100);
       const gst = nonGst ? 0 : l.gstRate / 100;
-      return sum + (num(l.qty) ?? 0) * ((firstNet.current.get(l.key) ?? net) - net) * (1 + gst);
+      return sum + (num(l.qty) ?? 0) * ((firstNet.get(l.key) || net) - net) * (1 + gst);
     }, 0) * 100,
   ) / 100;
 
