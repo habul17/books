@@ -15,13 +15,14 @@ import {
   vendors,
 } from "@/db/schema";
 import { shareProfit } from "@/lib/profit-share/share";
+import { withdrawnIn } from "@/lib/profit-share/withdrawals";
 import { AGING_BUCKETS } from "@/lib/reports/aging";
 import type { Period } from "@/lib/reports/period";
 import { isOwner, requireUser } from "@/server/auth";
 
 import { todayInIndia } from "./invoice-writes";
 import { profitReceived } from "./profit-received";
-import { loadPartners, loadShareExpenses } from "./profit-share";
+import { loadPartners, loadShareExpenses, loadWithdrawals } from "./profit-share";
 import { arAging } from "./receivables";
 import {
   gstSummary,
@@ -233,7 +234,7 @@ async function partPhotos(ids: number[]) {
 
 async function ownerFigures(today: string) {
   const { current, previous } = monthPeriods(today);
-  const [sales, now, before, profitNow, profitBefore, owed, owing, due, money, gst, items, buyers, earned, shareExpenses, partners] =
+  const [sales, now, before, profitNow, profitBefore, owed, owing, due, money, gst, items, buyers, earned, shareExpenses, partners, withdrawals] =
     await Promise.all([
     salesFigures(today, lastMonths(today, 6)),
     monthFigures(current),
@@ -250,6 +251,7 @@ async function ownerFigures(today: string) {
     profitReceived(current),
     loadShareExpenses(),
     loadPartners(),
+    loadWithdrawals(),
   ]);
   const gstOf = (t: { cgst: number; sgst: number; igst: number }) => round2(t.cgst + t.sgst + t.igst);
   const topParts = items.items
@@ -271,7 +273,13 @@ async function ownerFigures(today: string) {
       before: { ...before, profit: profitBefore.net },
     },
     /** Profit from money received this month, shared between the partners by their %, less their expenses. */
-    earned: { ...earned.total, ...shareProfit(earned.total.profit, shareExpenses, current.from, current.to, partners), partners },
+    earned: {
+      ...earned.total,
+      ...shareProfit(earned.total.profit, shareExpenses, current.from, current.to, partners),
+      partners,
+      /** What each partner took out of this month's profit, whichever day they took it. */
+      withdrawn: withdrawnIn(withdrawals, current.from, current.to).taken,
+    },
     receivable: {
       total: owed.total,
       customers: owed.rows.length,

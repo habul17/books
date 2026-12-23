@@ -177,6 +177,7 @@ function Earned({ f }: { f: Figures }) {
       <ShareCard
         figures={f.earned}
         share={f.earned}
+        withdrawn={f.earned.withdrawn}
         href="/profit-share"
         footer={<CardLink href="/profit-share#expenses">Set partners&apos; expenses</CardLink>}
       />

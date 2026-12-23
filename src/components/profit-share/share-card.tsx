@@ -93,6 +93,9 @@ export function ShareTable({
       {partners.map(({ id: p, name }) => {
         const s = shares[p] ?? { pct: 0, share: 0, expenses: 0, final: 0 };
         const took = withdrawn?.[p] ?? 0;
+        const left = Math.round((s.final - took) * 100) / 100;
+        // With nothing taken, a month in loss has nothing to take; it is not a partner taking too much.
+        const tookTooMuch = took > 0 && left < 0;
         return (
           <div
             key={p}
@@ -109,9 +112,9 @@ export function ShareTable({
                 <>
                   <ShareLine label="Withdrawn" value={`${took !== 0 ? "− " : ""}${formatMoney(took)}`} />
                   <ShareLine
-                    label={s.final - took < 0 ? "Took more than profit" : "Still to take"}
-                    value={formatMoney(Math.round((s.final - took) * 100) / 100)}
-                    negative={s.final - took < 0}
+                    label={tookTooMuch ? "Took more than profit" : "Still to take"}
+                    value={formatMoney(tookTooMuch ? left : Math.max(left, 0))}
+                    negative={tookTooMuch}
                   />
                 </>
               )}
