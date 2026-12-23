@@ -11,6 +11,7 @@ import type { SalesDocKind, SalesDocStatus } from "@/lib/sales-docs/kinds";
 import { EWAY_BILL_LIMIT } from "@/lib/transport";
 import { requireUser } from "@/server/auth";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const SALES_DOC_LIMIT = 100;
 const EWAY_LIMIT = 200;
@@ -26,7 +27,7 @@ export interface SalesDocFilters {
 export async function searchSalesDocs(kind: SalesDocKind, filters: SalesDocFilters, limit = SALES_DOC_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     eq(salesDocs.kind, kind),
     filters.status === "all" ? undefined : eq(salesDocs.status, filters.status),

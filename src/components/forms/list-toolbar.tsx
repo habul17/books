@@ -19,6 +19,7 @@ export function ListToolbar({
   statusLabels,
   filterLabel = "Status",
   chips = true,
+  months,
 }: {
   path: string;
   placeholder: string;
@@ -29,6 +30,8 @@ export function ListToolbar({
   filterLabel?: string;
   /** Glass look: a round search box and the filter as a row of tap chips instead of a dropdown. */
   chips?: boolean;
+  /** Months to choose from as YYYY-MM → text, newest first; adds a month dropdown before the chips. */
+  months?: { value: string; label: string }[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,9 +46,13 @@ export function ListToolbar({
   useEffect(() => {
     chipRow.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [status]);
-  const go = (next: { q?: string; status?: string }) =>
+  const month = searchParams.get("month") ?? "";
+  const go = (next: { q?: string; status?: string; month?: string }) =>
     startTransition(() =>
-      router.replace(listHref(path, { q: (next.q ?? value).trim(), status: next.status ?? status }), { scroll: false }),
+      router.replace(
+        listHref(path, { q: (next.q ?? value).trim(), status: next.status ?? status, month: next.month ?? month }),
+        { scroll: false },
+      ),
     );
 
   return (
@@ -81,6 +88,25 @@ export function ListToolbar({
           aria-label={filterLabel}
           className="-mx-5 -my-3 flex basis-[calc(100%+2.5rem)] scroll-px-5 gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] md:mx-0 md:basis-full md:scroll-px-0 md:px-0"
         >
+          {months && (
+            <NativeSelect
+              aria-label="Month"
+              size="sm"
+              value={month}
+              onChange={(e) => go({ month: e.target.value })}
+              className={cn(
+                "shrink-0 [&_button]:rounded-full! [&_button]:px-4 [&_button]:text-sm [&_button]:font-medium",
+                month && "[&_button]:border-primary [&_button]:bg-primary! [&_button]:text-primary-foreground [&_svg]:text-primary-foreground",
+              )}
+            >
+              <NativeSelectOption value="">All months</NativeSelectOption>
+              {months.map((m) => (
+                <NativeSelectOption key={m.value} value={m.value}>
+                  {m.label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          )}
           {Object.entries(statusLabels).map(([value, text]) => {
             const on = value === status;
             return (

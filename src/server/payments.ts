@@ -10,7 +10,8 @@ import { requireUser } from "@/server/auth";
 import { customerBalance } from "./customers";
 import { loadPaymentProfits } from "./payment-profit";
 import { canChangeToday } from "@/lib/edit-window";
-import { onDate } from "@/server/search-date";
+import { inMonth, onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const PAYMENT_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -22,16 +23,19 @@ export interface PaymentFilters {
   query: string;
   status: PaymentStatusFilter;
   customerId: number | null;
+  /** Only payments received in this month, as YYYY-MM. */
+  month?: string;
 }
 
 /** Every word must appear in the receipt number, reference, customer name or mobile, or be its date. */
 export async function searchPayments(filters: PaymentFilters, limit = PAYMENT_LIMIT, { withProfit = false } = {}) {
   await connection(); // Always read live data; never prerender at build time.
   const user = await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     filters.status === "all" ? undefined : eq(payments.status, filters.status),
     filters.customerId ? eq(payments.customerId, filters.customerId) : undefined,
+    filters.month ? inMonth(payments.date, filters.month) : undefined,
   ];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;

@@ -9,6 +9,7 @@ import { requireUser } from "@/server/auth";
 
 import { vendorBalance } from "./vendors";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const PURCHASE_RETURN_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -26,7 +27,7 @@ export interface PurchaseReturnFilters {
 export async function searchPurchaseReturns(filters: PurchaseReturnFilters, limit = PURCHASE_RETURN_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     isNull(purchaseReturns.deletedAt),
     filters.status === "all" ? undefined : eq(purchaseReturns.status, filters.status),

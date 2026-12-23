@@ -8,6 +8,7 @@ import { moneyEntries, users } from "@/db/schema";
 import { MONEY_KIND_INFO, MONEY_KINDS, type MoneyEntryInput } from "@/lib/banking/entries";
 import { requireOwner } from "@/server/auth";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const MONEY_ENTRY_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -24,7 +25,7 @@ export interface MoneyEntryFilters {
 export async function searchMoneyEntries(filters: MoneyEntryFilters, limit = MONEY_ENTRY_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireOwner();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [filters.status === "all" ? undefined : eq(moneyEntries.status, filters.status)];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;

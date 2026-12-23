@@ -10,6 +10,7 @@ import { requireUser } from "@/server/auth";
 import { returnedQty } from "./credit-note-writes";
 import { customerBalance } from "./customers";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const CREDIT_NOTE_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -28,7 +29,7 @@ export interface CreditNoteFilters {
 export async function searchCreditNotes(filters: CreditNoteFilters, limit = CREDIT_NOTE_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     isNull(creditNotes.deletedAt),
     filters.status === "all" ? undefined : eq(creditNotes.status, filters.status),

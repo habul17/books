@@ -32,6 +32,7 @@ import { customerBalance } from "./customers";
 import { highestPurchasePrice, productSearch, purchasePriceAt, referencePrice } from "./product-search";
 import { canChangeToday } from "@/lib/edit-window";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const INVOICE_LIMIT = 100;
 const PICK_LIMIT = 15;
@@ -52,7 +53,7 @@ export interface InvoiceFilters {
 export async function searchInvoices(filters: InvoiceFilters, limit = INVOICE_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const db = await getDb();
   const byPayment =
     filters.status === "due" || filters.status === "overdue"

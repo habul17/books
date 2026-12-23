@@ -8,6 +8,7 @@ import { bills, purchaseOrderLines, purchaseOrders, users, vendors } from "@/db/
 import type { PurchaseOrderStatus } from "@/lib/purchase-orders/validation";
 import { requireUser } from "@/server/auth";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const PURCHASE_ORDER_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -23,7 +24,7 @@ export interface PurchaseOrderFilters {
 export async function searchPurchaseOrders(filters: PurchaseOrderFilters, limit = PURCHASE_ORDER_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     filters.status === "all" ? undefined : eq(purchaseOrders.status, filters.status),
     filters.vendorId ? eq(purchaseOrders.vendorId, filters.vendorId) : undefined,

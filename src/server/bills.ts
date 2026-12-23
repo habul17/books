@@ -13,6 +13,7 @@ import { loadBusiness } from "@/server/settings";
 import { productSearch, purchasePriceAt } from "./product-search";
 import { vendorBalance } from "./vendors";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const BILL_LIMIT = 100;
 const PICK_LIMIT = 15;
@@ -31,7 +32,7 @@ export interface BillFilters {
 export async function searchBills(filters: BillFilters, limit = BILL_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     filters.status === "all" ? undefined : eq(bills.status, filters.status),
     filters.vendorId ? eq(bills.vendorId, filters.vendorId) : undefined,

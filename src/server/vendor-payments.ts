@@ -9,6 +9,7 @@ import { requireUser } from "@/server/auth";
 
 import { vendorBalance } from "./vendors";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const VENDOR_PAYMENT_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -26,7 +27,7 @@ export interface VendorPaymentFilters {
 export async function searchVendorPayments(filters: VendorPaymentFilters, limit = VENDOR_PAYMENT_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     filters.status === "all" ? undefined : eq(vendorPayments.status, filters.status),
     filters.vendorId ? eq(vendorPayments.vendorId, filters.vendorId) : undefined,

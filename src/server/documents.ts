@@ -20,6 +20,7 @@ import {
 import { DOCUMENT_STORAGE_LIMIT, type DocumentFolder } from "@/lib/documents/documents";
 import { isOwner, requireUser, type CurrentUser } from "@/server/auth";
 import { indiaDate, onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const DOCUMENT_LIMIT = 200;
 const replacer = alias(users, "replacer");
@@ -73,7 +74,7 @@ const listColumns = {
 export async function searchDocuments(filters: DocumentFilters, limit = DOCUMENT_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   const user = await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [
     visibleTo(user),
     filters.folder === "all" ? undefined : eq(documents.folder, filters.folder),

@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { expenses, users, vendors } from "@/db/schema";
 import { requireUser } from "@/server/auth";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const EXPENSE_LIMIT = 100;
 const MAX_WORDS = 8;
@@ -23,7 +24,7 @@ export interface ExpenseFilters {
 export async function searchExpenses(filters: ExpenseFilters, limit = EXPENSE_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const conditions: (SQL | undefined)[] = [filters.status === "all" ? undefined : eq(expenses.status, filters.status)];
   for (const word of words) {
     const like = `%${escapeLike(word)}%`;

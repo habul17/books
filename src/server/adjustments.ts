@@ -10,6 +10,7 @@ import { requireUser } from "@/server/auth";
 
 import { productSearch } from "./product-search";
 import { onDate } from "@/server/search-date";
+import { searchWords } from "@/lib/search-date";
 
 export const ADJUSTMENT_LIMIT = 100;
 const PICK_LIMIT = 15;
@@ -27,7 +28,7 @@ export interface AdjustmentFilters {
 export async function searchAdjustments(filters: AdjustmentFilters, limit = ADJUSTMENT_LIMIT) {
   await connection(); // Always read live data; never prerender at build time.
   await requireUser();
-  const words = filters.query.trim().slice(0, 200).split(/\s+/).filter(Boolean).slice(0, MAX_WORDS);
+  const words = searchWords(filters.query, MAX_WORDS);
   const db = await getDb();
   const conditions: (SQL | undefined)[] = [
     filters.status === "all" ? undefined : eq(stockAdjustments.status, filters.status),

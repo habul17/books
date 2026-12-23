@@ -7,6 +7,7 @@ import { dayHeading } from "@/lib/day-heading";
 import { formatMoney } from "@/lib/format";
 import { PAYMENT_MODE_LABELS } from "@/lib/payments/validation";
 import { todayInIndia } from "@/server/invoice-writes";
+import { monthName } from "@/lib/profit-share/withdrawals";
 import { searchPayments, type PaymentFilters } from "@/server/payments";
 
 export async function PaymentList({ filters, limit }: { filters: PaymentFilters; limit?: number }) {
@@ -46,7 +47,9 @@ export async function PaymentList({ filters, limit }: { filters: PaymentFilters;
       )}
       {items.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-foreground/15 p-8 text-center text-sm text-muted-foreground">
-          {filters.query ? `No payments match “${filters.query}”.` : "No payments recorded yet."}
+          {filters.query ? `No payments match “${filters.query}”.` : filters.month
+              ? `No payments in ${monthName(filters.month)}.`
+              : "No payments recorded yet."}
         </p>
       ) : (
         days.map((day) => (
