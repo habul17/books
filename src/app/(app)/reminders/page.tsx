@@ -23,7 +23,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 async function Body() {
   const [reminders, stock] = await Promise.all([getReminders(), lowStock(STOCK_PREVIEW)]);
-  const { late, lateAmount, days, businessName, recurring } = reminders;
+  const { late, lateAmount, collection, days, businessName, recurring } = reminders;
   return (
     <>
       {recurring.length > 0 && (
@@ -52,11 +52,35 @@ async function Body() {
         </section>
       )}
 
+      {collection && collection.total > 0 && (
+        <section id="saturday" className="flex scroll-mt-20 flex-col gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
+            <h2 className="text-sm font-semibold text-muted-foreground">
+              Not paid since Saturday{" "}
+              <InfoTip label="About the Saturday collection">
+                Customers with a bill from before Saturday {formatDate(collection.day)} who have paid nothing since that
+                day. A part payment counts as paid. The list starts again every Saturday.
+              </InfoTip>
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {collection.unpaid.length} of {plural(collection.total, "customer")}
+            </span>
+          </div>
+          {collection.unpaid.length === 0 ? (
+            <p className="rounded-3xl border border-dashed border-foreground/15 p-6 text-center text-sm text-muted-foreground">
+              Everyone has paid since Saturday.
+            </p>
+          ) : (
+            <LatePayerList payers={collection.unpaid} businessName={businessName} />
+          )}
+        </section>
+      )}
+
       {late && (
         <section className="flex flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-1">
             <h2 className="text-sm font-semibold text-muted-foreground">
-              Customers who have not paid{" "}
+              Unpaid for {days}+ days{" "}
               <InfoTip label="About unpaid bills">
                 Bills unpaid for {plural(days, "day")} or more. Payments clear the oldest bills first. Change the days in{" "}
                 <a href="#reminder-settings">Reminder settings</a> at the bottom.

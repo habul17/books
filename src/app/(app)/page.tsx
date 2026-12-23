@@ -1,5 +1,6 @@
 import {
   ChevronRightIcon,
+  CalendarX2Icon,
   CircleArrowDownIcon,
   ClockAlertIcon,
   MapPinIcon,
@@ -44,7 +45,7 @@ interface Reminder {
 
 /** What needs attention today, one tappable line each; nothing is shown when all is well. */
 async function Reminders() {
-  const [{ late, lateAmount, lowStock, days, recurring }, pastDue, me] = await Promise.all([
+  const [{ late, lateAmount, collection, lowStock, days, recurring }, pastDue, me] = await Promise.all([
     getReminders(),
     lateSummary(),
     requireUser(),
@@ -65,6 +66,14 @@ async function Reminders() {
       text: `${plural(late.length, "customer")} unpaid for ${days}+ days`,
       value: formatMoney(lateAmount),
       href: "/reminders",
+    });
+  }
+  if (collection && collection.unpaid.length > 0) {
+    items.push({
+      icon: CalendarX2Icon,
+      text: `${collection.unpaid.length} of ${plural(collection.total, "customer")} not paid since Saturday`,
+      value: formatMoney(collection.unpaid.reduce((sum, p) => sum + p.lateAmount, 0)),
+      href: "/reminders#saturday",
     });
   }
   if (recurring.length > 0) {
